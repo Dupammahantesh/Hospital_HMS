@@ -1,0 +1,332 @@
+{% extends "common/base.html" %}
+{% block title %}My Appointments{% endblock %}
+{% block page_heading %}My Appointments{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Patient</span>
+<a href="/patient/profile" class="nav-link"><i class="bi bi-person-circle"></i> My Profile</a>
+<a href="/patient/appointments" class="nav-link active"><i class="bi bi-calendar2-check"></i> My Appointments</a>
+<a href="/patient/bills" class="nav-link"><i class="bi bi-receipt"></i> My Bills</a>
+<a href="/patient/treatments" class="nav-link"><i class="bi bi-clipboard2-pulse"></i> View Treatments</a>
+<span class="nav-label">Account</span>
+<a href="/logout" class="nav-link text-danger"><i class="bi bi-box-arrow-right"></i> Logout</a>
+{% endblock %}
+
+{% block content %}
+<div class="filter-bar">
+  <div class="btn-group btn-group-sm" id="tabGroup">
+    <button class="btn btn-hms-primary" data-tab="All">All</button>
+    <button class="btn btn-outline-secondary" data-tab="Upcoming">Upcoming</button>
+    <button class="btn btn-outline-secondary" data-tab="Past">Past</button>
+    <button class="btn btn-outline-secondary" data-tab="Cancelled">Cancelled</button>
+  </div>
+  <button class="btn btn-sm btn-hms-primary ms-auto" data-bs-toggle="modal" data-bs-target="#bookModal">
+  <i class="bi bi-plus-lg me-1"></i> Book New
+</button>
+</div>
+
+<div class="hms-card">
+  <div class="card-body p-0" id="apptContainer">
+    <div class="text-center py-4">
+      <div class="spinner-border spinner-border-sm text-primary"></div>
+    </div>
+  </div>
+  <div class="d-flex justify-content-end p-3" id="apptPagination"></div>
+</div>
+<!-- Book Appointment Modal -->
+<div class="modal fade" id="bookModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-calendar-plus me-2"></i>Book Appointment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="row g-3">
+
+          <!-- Step 1: Date (first) -->
+          <div class="col-md-6">
+            <label class="fw-semibold">Preferred Date *</label>
+            <input type="date" id="apptDate" class="form-control">
+          </div>
+
+          <!-- Step 2: Department -->
+          <div class="col-md-6">
+            <label class="fw-semibold">Department *</label>
+            <select id="selDept" class="form-control" disabled>
+              <option value="">— select date first —</option>
+            </select>
+          </div>
+
+          <!-- Step 3: Doctor (with availability badge) -->
+          <div class="col-12">
+            <label class="fw-semibold">Doctor *</label>
+            <select id="selDoctor" class="form-control" disabled>
+              <option value="">— select department first —</option>
+            </select>
+            <!-- Availability banner shown after doctor chosen -->
+            <div id="doctorAvailBanner" class="mt-2 d-none"></div>
+          </div>
+
+          <!-- Step 4: Slots (only shown if doctor available) -->
+          <div class="col-12" id="slotSection" style="display:none!important;">
+            <label class="fw-semibold">Available Time Slots *</label>
+            <div id="slotGrid" class="d-flex flex-wrap gap-2 mt-1"></div>
+          </div>
+
+          <!-- Reason & Mode -->
+          <div class="col-12">
+            <label class="fw-semibold">Reason</label>
+            <input type="text" id="reason" class="form-control" placeholder="Chief complaint / reason for visit">
+          </div>
+
+          <div class="col-md-6">
+            <label class="fw-semibold">Mode</label>
+            <select id="modeAppt" class="form-control">
+              <option>In-Person</option>
+              <option>Teleconsult</option>
+            </select>
+          </div>
+
+        </div>
+
+        <button id="confirmBtn" class="btn btn-primary mt-3" disabled>
+          <i class="bi bi-check-lg me-1"></i>Book Appointment
+        </button>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+let selectedSlot = null;
+let doctorOnLeave = false;
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function resetFrom(step) {
+  // 'dept' — full reset: wipe doctor list, disable dept
+  if (step === 'dept') {
+    document.getElementById('selDoctor').innerHTML = '<option value="">— select department first —</option>';
+    document.getElementById('selDoctor').disabled = true;
+    document.getElementById('selDept').value = '';
+    document.getElementById('selDept').disabled = true;
+    document.getElementById('doctorAvailBanner').className = 'mt-2 d-none';
+    document.getElementById('doctorAvailBanner').innerHTML = '';
+    doctorOnLeave = false;
+    document.getElementById('slotGrid').innerHTML = '';
+    document.getElementById('slotSection').style.setProperty('display', 'none', 'important');
+    selectedSlot = null;
+    document.getElementById('confirmBtn').disabled = true;
+  }
+  // 'doctor' — dept changed: keep dept, reset only doctor list + slots
+  if (step === 'doctor') {
+    document.getElementById('selDoctor').innerHTML = '<option value="">Choose Doctor</option>';
+    document.getElementById('selDoctor').disabled = true;
+    document.getElementById('doctorAvailBanner').className = 'mt-2 d-none';
+    document.getElementById('doctorAvailBanner').innerHTML = '';
+    doctorOnLeave = false;
+    document.getElementById('slotGrid').innerHTML = '';
+    document.getElementById('slotSection').style.setProperty('display', 'none', 'important');
+    selectedSlot = null;
+    document.getElementById('confirmBtn').disabled = true;
+  }
+  // 'slots' — doctor changed: keep dept + doctor list, reset only slots + banner
+  if (step === 'slots') {
+    document.getElementById('doctorAvailBanner').className = 'mt-2 d-none';
+    document.getElementById('doctorAvailBanner').innerHTML = '';
+    doctorOnLeave = false;
+    document.getElementById('slotGrid').innerHTML = '';
+    document.getElementById('slotSection').style.setProperty('display', 'none', 'important');
+    selectedSlot = null;
+    document.getElementById('confirmBtn').disabled = true;
+  }
+}
+
+// ── Step 1: Date chosen → unlock Department ───────────────────────────────────
+document.getElementById('apptDate').addEventListener('change', async function () {
+  const date = this.value;
+  const today = new Date().toISOString().slice(0, 10);
+  if (!date || date < today) { this.value = ''; resetFrom('dept'); return; }
+
+  resetFrom('dept');
+  try {
+    const data = await apiRequest('/patient/api/departments');
+    const sel = document.getElementById('selDept');
+    sel.innerHTML = '<option value="">Choose Department</option>' +
+      data.map(d => `<option value="${d.dept_Id}">${d.dept_Name}</option>`).join('');
+    sel.disabled = false;
+  } catch (e) {}
+});
+
+// ── Step 2: Department chosen → load Doctors (with leave status for selected date) ──
+document.getElementById('selDept').addEventListener('change', async function () {
+  const deptId = this.value;
+  resetFrom('doctor');
+  if (!deptId) return;
+  const date = document.getElementById('apptDate').value;
+  try {
+    const data = await apiRequest(`/patient/api/doctors/${deptId}` + (date ? `?date=${date}` : ''));
+    const sel = document.getElementById('selDoctor');
+    sel.innerHTML = '<option value="">Choose Doctor</option>' +
+      data.map(d => {
+        const label = `Dr. ${d.FName} ${d.LName}` + (d.on_leave ? ' — Unavailable' : '');
+        return `<option value="${d.doct_Id}"` +
+          (d.on_leave ? ' disabled style="color:#aaa;background:#f8f8f8;"' : '') +
+          `>${label}</option>`;
+      }).join('');
+    sel.disabled = false;
+  } catch (e) {}
+});
+
+// ── Step 3: Doctor chosen → check leave availability ──────────────────────────
+document.getElementById('selDoctor').addEventListener('change', async function () {
+  resetFrom('slots');
+  const doctorId = this.value;
+  const date     = document.getElementById('apptDate').value;
+  const banner   = document.getElementById('doctorAvailBanner');
+  if (!doctorId || !date) return;
+
+  try {
+    const res = await apiRequest(`/admin/api/public/doctor-available?doctor_id=${doctorId}&date=${date}`);
+    doctorOnLeave = !res.available;
+
+    if (doctorOnLeave) {
+      banner.className = 'mt-2';
+      banner.innerHTML = `
+        <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-0" style="font-size:.88rem;">
+          <i class="bi bi-x-circle-fill fs-5"></i>
+          <div><strong>Doctor Not Available</strong> — on approved leave on <strong>${date}</strong>.
+          Please choose a different doctor or date.</div>
+        </div>`;
+      document.getElementById('confirmBtn').disabled = true;
+    } else {
+      banner.className = 'mt-2';
+      banner.innerHTML = `
+        <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-0" style="font-size:.88rem;">
+          <i class="bi bi-check-circle-fill fs-5"></i>
+          <strong>Doctor Available</strong> — select a time slot below.
+        </div>`;
+      await loadSlots(doctorId, date);
+    }
+  } catch (e) {}
+});
+
+// ── Step 4: Load time slots ───────────────────────────────────────────────────
+async function loadSlots(doctorId, date) {
+  const section = document.getElementById('slotSection');
+  const grid    = document.getElementById('slotGrid');
+  section.style.removeProperty('display');
+  grid.innerHTML = '<div class="spinner-border spinner-border-sm text-primary"></div>';
+  selectedSlot = null;
+  document.getElementById('confirmBtn').disabled = true;
+
+  try {
+    const data = await apiRequest(`/patient/api/slots?doctor_id=${doctorId}&date=${date}`);
+    if (!data.slots || data.slots.length === 0) {
+      grid.innerHTML = "<p class='text-muted mb-0'>No slots available for this day.</p>";
+      return;
+    }
+    grid.innerHTML = data.slots.map(s => `
+      <button class="btn btn-sm ${s.taken ? 'btn-danger disabled' : 'btn-outline-primary'} slot-btn"
+        ${s.taken ? 'disabled' : ''} data-time="${s.time}">
+        ${s.time}${s.taken ? ' <i class=\"bi bi-x-lg ms-1\"></i>' : ''}
+      </button>`).join('');
+
+    grid.querySelectorAll('.slot-btn:not([disabled])').forEach(btn => {
+      btn.addEventListener('click', () => {
+        grid.querySelectorAll('.slot-btn').forEach(b => {
+          b.classList.remove('btn-primary'); b.classList.add('btn-outline-primary');
+        });
+        btn.classList.remove('btn-outline-primary');
+        btn.classList.add('btn-primary');
+        selectedSlot = btn.dataset.time;
+        document.getElementById('confirmBtn').disabled = false;
+      });
+    });
+  } catch (e) {}
+}
+
+// ── Book Appointment ──────────────────────────────────────────────────────────
+document.getElementById('confirmBtn').addEventListener('click', async () => {
+  const doctor = document.getElementById('selDoctor').value;
+  const date   = document.getElementById('apptDate').value;
+  const reason = document.getElementById('reason').value;
+  const mode   = document.getElementById('modeAppt').value;
+
+  if (!doctor || !date || !selectedSlot) {
+    showToast('Please select a date, doctor, and time slot.', 'warning'); return;
+  }
+  if (doctorOnLeave) {
+    showToast('This doctor is on leave. Choose another doctor or date.', 'danger'); return;
+  }
+  try {
+    await apiRequest('/patient/api/appointments', {
+      method: 'POST',
+      body: JSON.stringify({ doct_id: doctor, appointment_date: date,
+        appointment_time: selectedSlot, reason, mode_of_appointment: mode })
+    });
+    showToast('Appointment booked successfully!', 'success');
+    bootstrap.Modal.getInstance(document.getElementById('bookModal')).hide();
+    loadAppts();
+  } catch (e) {}
+});
+
+// Reset on modal close
+document.getElementById('bookModal').addEventListener('hidden.bs.modal', () => {
+  document.getElementById('apptDate').value = '';
+  resetFrom('dept');
+});
+
+// ── Appointment List ──────────────────────────────────────────────────────────
+let aTab = 'All';
+
+async function loadAppts() {
+  const container = document.getElementById('apptContainer');
+  container.innerHTML = `<div class="text-center py-4"><div class="spinner-border spinner-border-sm text-primary"></div></div>`;
+  try {
+    const data = await apiRequest(`/patient/api/appointments?tab=${aTab}`);
+    if (!data || data.length === 0) {
+      container.innerHTML = `<div class="text-center py-5 text-muted"><i class="bi bi-calendar-x fs-3"></i><br>No ${aTab} appointments found</div>`;
+      return;
+    }
+    container.innerHTML = data.map(a => `
+      <div class="border-bottom p-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="fw-bold">${a.date || '-'} ${a.time ? '@ ' + a.time : ''}</div>
+            <div class="text-muted" style="font-size:.85rem;">${a.doctor || ''}</div>
+            <div class="text-primary">${a.reason || 'General Consultation'}</div>
+          </div>
+          <span class="badge ${
+            (a.status||'').toLowerCase()==='scheduled' ? 'bg-primary' :
+            (a.status||'').toLowerCase()==='completed'  ? 'bg-success' :
+            (a.status||'').toLowerCase()==='cancelled'  ? 'bg-danger'  : 'bg-secondary'
+          }">${a.status || '-'}</span>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    container.innerHTML = `<div class="text-center py-5 text-danger">Failed to load appointments</div>`;
+  }
+}
+
+document.querySelectorAll('#tabGroup button').forEach(btn => {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('#tabGroup button').forEach(b => {
+      b.classList.remove('btn-hms-primary'); b.classList.add('btn-outline-secondary');
+    });
+    this.classList.remove('btn-outline-secondary');
+    this.classList.add('btn-hms-primary');
+    aTab = this.dataset.tab;
+    loadAppts();
+  });
+});
+
+loadAppts();
+</script>
+{% endblock %}

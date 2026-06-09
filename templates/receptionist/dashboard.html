@@ -1,0 +1,426 @@
+{% extends "common/base.html" %}
+{% block title %}Reception Dashboard{% endblock %}
+{% block page_heading %}Reception Dashboard{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Reception</span>
+<a href="/receptionist/dashboard"        class="nav-link active"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/receptionist/register-patient" class="nav-link"><i class="bi bi-person-plus-fill"></i> Register Patient</a>
+<a href="/receptionist/book-appointment" class="nav-link"><i class="bi bi-calendar-plus"></i> Book Appointment</a>
+<a href="/receptionist/check-in"         class="nav-link"><i class="bi bi-check2-circle"></i> Check-In</a>
+<a href="/receptionist/generate-bill"    class="nav-link"><i class="bi bi-receipt"></i> Generate Bill</a>
+<a href="/receptionist/record-payment"   class="nav-link"><i class="bi bi-cash-coin"></i> Record Payment</a>
+<a href="/receptionist/billing"          class="nav-link"><i class="bi bi-file-earmark-medical"></i> Treatment Bills</a>
+<span class="nav-label">Logs</span>
+<a href="/receptionist/audit-logs"       class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- ══════════════════════════════════════════════════════
+     KPI CARDS ROW — operational snapshot for receptionist
+════════════════════════════════════════════════════════ -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5;color:#059669;"><i class="bi bi-check2-circle"></i></div>
+      <div>
+        <div class="stat-label">Checked-In Today</div>
+        <div class="stat-value" id="kpiChecked">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fff3cd;color:#f39c12;"><i class="bi bi-hourglass-split"></i></div>
+      <div>
+        <div class="stat-label">Waiting (Scheduled)</div>
+        <div class="stat-value" id="kpiPending">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <a href="/receptionist/billing" class="text-decoration-none">
+      <div class="stat-card" style="cursor:pointer;border:1px solid #fecaca;">
+        <div class="stat-icon" style="background:#ffe4e6;color:#e11d48;"><i class="bi bi-file-earmark-medical"></i></div>
+        <div>
+          <div class="stat-label">Pending Bills</div>
+          <div class="stat-value" id="kpiBills">—</div>
+          <div style="font-size:.72rem;color:#e11d48;margin-top:2px;">Click to collect →</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#dbeafe;color:#2563eb;"><i class="bi bi-currency-rupee"></i></div>
+      <div>
+        <div class="stat-label">Collected This Week</div>
+        <div class="stat-value" id="kpiBillsWeek">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     CHART ROW 1: Weekly Appointments + Status Donut
+════════════════════════════════════════════════════════ -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-bar-chart-fill text-primary"></i>
+        <h6>Appointments This Week</h6>
+      </div>
+      <div class="card-body">
+        <canvas id="weeklyChart" height="95"></canvas>
+        <p id="weeklyNoData" class="text-muted text-center d-none py-3">No data yet</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-pie-chart-fill text-success"></i>
+        <h6>Status Breakdown (30 days)</h6>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="min-height:180px;">
+        <canvas id="statusChart" style="max-width:200px;max-height:200px;"></canvas>
+        <p id="statusNoData" class="text-muted text-center d-none">No data yet</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     CHART ROW 2: Dept-wise Appointments + Hourly Timeline
+════════════════════════════════════════════════════════ -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-building text-purple"></i>
+        <h6>By Department (Last 30 Days)</h6>
+      </div>
+      <div class="card-body">
+        <canvas id="deptChart" height="95"></canvas>
+        <p id="deptNoData" class="text-muted text-center d-none">No data yet</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-clock-history text-warning"></i>
+        <h6>Today's Appointment Timeline (by Hour)</h6>
+      </div>
+      <div class="card-body">
+        <canvas id="hourChart" height="95"></canvas>
+        <p id="hourNoData" class="text-muted text-center d-none">No slots today</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     TODAY'S QUEUE TABLE
+════════════════════════════════════════════════════════ -->
+<div class="hms-card">
+  <div class="card-header">
+    <i class="bi bi-list-ul text-primary"></i>
+    <h6>Today's Appointment Queue</h6>
+    <button class="btn btn-sm btn-outline-secondary ms-auto" id="refreshQueue">
+      <i class="bi bi-arrow-clockwise"></i> Refresh
+    </button>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table hms-table mb-0">
+        <thead>
+          <tr>
+            <th>OPID</th><th>Patient</th><th>Doctor</th><th>Dept</th>
+            <th>Time</th><th>Status</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="queueBody">
+          <tr><td colspan="7" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="noDataMessage" class="text-center py-5 text-muted d-none">
+      <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>No appointments today
+    </div>
+    <div class="d-flex justify-content-end p-3" id="queuePagination"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  Receptionist Dashboard — 4 KPI cards + 4 focused charts
+//  Charts chosen for receptionist workflow:
+//    1. Weekly bar       — how busy this week vs yesterday
+//    2. Status donut     — how many are still waiting/completed
+//    3. Dept bar         — which dept gets most traffic (staff planning)
+//    4. Hourly line      — peak hours today (queue management)
+// ══════════════════════════════════════════════════════════════════
+
+// Chart instance registry
+const CHARTS = {};
+function destroyChart(id) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); delete CHARTS[id]; }
+}
+
+// ── Load KPI cards ───────────────────────────────────────────────
+async function loadKPIs() {
+  try {
+    const d = await apiRequest('/receptionist/api/dashboard-stats');
+    document.getElementById('kpiChecked').textContent = d.checked_in    ?? 0;
+    document.getElementById('kpiPending').textContent = d.pending_checkin ?? 0;
+    document.getElementById('kpiBills').textContent   = d.bills_pending  ?? 0;
+  } catch(e) { console.error('KPI error:', e); }
+
+  try {
+    const x = await apiRequest('/receptionist/api/dashboard-extra');
+    document.getElementById('kpiBillsWeek').textContent =
+      x.bills_week ? '₹' + Number(x.bills_week).toLocaleString('en-IN') : '₹0';
+    renderWeekly(x);
+    renderDept(x);
+    renderHour(x);
+  } catch(e) { console.error('Extra stats error:', e); }
+}
+
+// ── Load status donut separately ─────────────────────────────────
+async function loadStatusChart() {
+  try {
+    const data = await apiRequest('/receptionist/api/appt-status-dist');
+    renderStatus(data);
+  } catch(e) { console.error('Status chart error:', e); }
+}
+
+// ── 1. Weekly Appointments — Bar Chart ───────────────────────────
+// X = Day of week (Mon-Sun), Y = Count — shows how busy each day is
+function renderWeekly(data) {
+  destroyChart('weeklyChart');
+  const canvas = document.getElementById('weeklyChart');
+  const noData = document.getElementById('weeklyNoData');
+  if (!data.weekly_labels?.length) {
+    canvas.classList.add('d-none'); noData.classList.remove('d-none'); return;
+  }
+  canvas.classList.remove('d-none'); noData.classList.add('d-none');
+
+  // Highlight today
+  const today = new Date().toLocaleDateString('en-US', {weekday:'short'});
+  const bgColors = data.weekly_labels.map(l =>
+    l === today ? '#2563eb' : 'rgba(37,99,235,0.35)'
+  );
+
+  CHARTS['weeklyChart'] = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: data.weekly_labels,         // X = day name
+      datasets: [{
+        label: 'Appointments',
+        data: data.weekly_data,           // Y = count
+        backgroundColor: bgColors,
+        borderRadius: 6, borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + ' appointment(s)' }}
+      },
+      scales: {
+        x: { title: { display: true, text: 'Day' } },
+        y: { beginAtZero: true, ticks: { stepSize: 1 }, title: { display: true, text: 'Count' } }
+      }
+    }
+  });
+}
+
+// ── 2. Appointment Status — Donut Chart ──────────────────────────
+// Percentage breakdown: helps receptionist see how many still need action
+function renderStatus(data) {
+  destroyChart('statusChart');
+  const canvas = document.getElementById('statusChart');
+  const noData = document.getElementById('statusNoData');
+  if (!data.labels?.length) {
+    canvas.classList.add('d-none'); noData.classList.remove('d-none'); return;
+  }
+  canvas.classList.remove('d-none'); noData.classList.add('d-none');
+
+  const colourMap = {
+    'Scheduled': '#f59e0b', 'Checked-In': '#3b82f6',
+    'In-Progress': '#8b5cf6', 'Completed': '#10b981',
+    'Cancelled': '#ef4444', 'No-Show': '#6b7280'
+  };
+
+  CHARTS['statusChart'] = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: data.labels,
+      datasets: [{
+        data: data.values,
+        backgroundColor: data.labels.map(l => colourMap[l] || '#2563eb'),
+        borderColor: '#fff', borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 10 } } },
+        tooltip: { callbacks: {
+          label: ctx => {
+            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+            const pct   = total ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+            return ' ' + ctx.label + ': ' + ctx.parsed + ' (' + pct + '%)';
+          }
+        }}
+      }
+    }
+  });
+}
+
+// ── 3. Department Traffic — Horizontal Bar ───────────────────────
+// X = Count, Y = Dept — shows which departments are busiest
+function renderDept(data) {
+  destroyChart('deptChart');
+  const canvas = document.getElementById('deptChart');
+  const noData = document.getElementById('deptNoData');
+  if (!data.dept_labels?.length) {
+    canvas.classList.add('d-none'); noData.classList.remove('d-none'); return;
+  }
+  canvas.classList.remove('d-none'); noData.classList.add('d-none');
+
+  CHARTS['deptChart'] = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: data.dept_labels,           // Y = department name
+      datasets: [{
+        label: 'Appointments',
+        data: data.dept_counts,           // X = count
+        backgroundColor: [
+          '#2563eb','#7c3aed','#f59e0b','#10b981',
+          '#ef4444','#0ea5e9','#f97316','#84cc16'
+        ],
+        borderRadius: 4, borderWidth: 0
+      }]
+    },
+    options: {
+      indexAxis: 'y',   // horizontal bars
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { stepSize: 1 }, title: { display: true, text: 'Appointments' } },
+        y: { title: { display: false } }
+      }
+    }
+  });
+}
+
+// ── 4. Hourly Timeline — Line Chart ──────────────────────────────
+// X = Hour (8am–8pm), Y = Appointments — shows peak times today
+function renderHour(data) {
+  destroyChart('hourChart');
+  const canvas = document.getElementById('hourChart');
+  const noData = document.getElementById('hourNoData');
+  const hasData = data.hour_data?.some(v => v > 0);
+  if (!hasData) {
+    canvas.classList.add('d-none'); noData.classList.remove('d-none'); return;
+  }
+  canvas.classList.remove('d-none'); noData.classList.add('d-none');
+
+  CHARTS['hourChart'] = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: data.hour_labels,           // X = "8:00", "9:00"...
+      datasets: [{
+        label: 'Appointments',
+        data: data.hour_data,             // Y = count per hour
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245,158,11,0.1)',
+        tension: 0.4, fill: true, pointRadius: 4,
+        borderWidth: 2, pointBackgroundColor: '#f59e0b'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Hour of day' } },
+        y: { beginAtZero: true, ticks: { stepSize: 1 }, title: { display: true, text: 'Count' } }
+      }
+    }
+  });
+}
+
+// ── Today's Queue ────────────────────────────────────────────────
+let qPage = 1;
+async function loadQueue(page = 1) {
+  qPage = page;
+  const body    = document.getElementById('queueBody');
+  const noData  = document.getElementById('noDataMessage');
+  const wrapper = body.closest('.table-responsive');
+
+  body.innerHTML = '<tr><td colspan="7" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></td></tr>';
+
+  try {
+    const data = await apiRequest('/receptionist/api/today-queue?page=' + page);
+    if (!data.items?.length) {
+      wrapper.classList.add('d-none');
+      noData.classList.remove('d-none');
+      return;
+    }
+    wrapper.classList.remove('d-none');
+    noData.classList.add('d-none');
+
+    body.innerHTML = data.items.map(a => {
+      // Slot time display
+      const timeStr = a.appointment_time
+        ? a.appointment_time.split(' ')[1] || a.appointment_time
+        : '—';
+
+      // Action button per status
+      let action = '—';
+      if (a.appointment_status === 'Scheduled')
+        action = '<a href="/receptionist/check-in" class="btn btn-sm btn-warning">Check-In →</a>';
+      else if (a.appointment_status === 'Checked-In')
+        action = '<span class="text-primary small"><i class="bi bi-hourglass-split"></i> With Doctor</span>';
+      else if (a.appointment_status === 'Completed')
+        action = '<a href="/receptionist/billing" class="btn btn-sm btn-success">Bill →</a>';
+
+      return '<tr>' +
+        '<td><span class="badge" style="background:#eff3ff;color:#3b5bdb;font-family:monospace;">APT-' + String(a.appointment_Id).padStart(4,'0') + '</span></td>' +
+        '<td>' + a.patient_name + '</td>' +
+        '<td>' + a.doctor_name + '</td>' +
+        '<td>' + (a.dept_name || '—') + '</td>' +
+        '<td>' + timeStr + '</td>' +
+        '<td>' + statusBadge(a.appointment_status) + '</td>' +
+        '<td>' + action + '</td>' +
+        '</tr>';
+    }).join('');
+
+    renderPagination('queuePagination', page, data.total_pages, loadQueue);
+  } catch(err) { console.error('Queue error:', err); }
+}
+
+// ── Event listeners ──────────────────────────────────────────────
+document.getElementById('refreshQueue').addEventListener('click', () => {
+  loadKPIs();
+  loadQueue(1);
+  loadStatusChart();
+});
+
+// ── Init ──────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadKPIs();
+  loadStatusChart();
+  loadQueue(1);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,527 @@
+{% extends "common/base.html" %}
+{% block title %}Book Appointment{% endblock %}
+{% block page_heading %}Book Appointment{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Reception</span>
+<a href="/receptionist/dashboard"        class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/receptionist/register-patient" class="nav-link"><i class="bi bi-person-plus-fill"></i> Register Patient</a>
+<a href="/receptionist/book-appointment" class="nav-link active"><i class="bi bi-calendar-plus"></i> Book Appointment</a>
+<a href="/receptionist/check-in"         class="nav-link"><i class="bi bi-check2-circle"></i> Check-In</a>
+<a href="/receptionist/generate-bill"    class="nav-link"><i class="bi bi-receipt"></i> Generate Bill</a>
+<a href="/receptionist/record-payment"   class="nav-link"><i class="bi bi-cash-coin"></i> Record Payment</a>
+<a href="/receptionist/billing"          class="nav-link"><i class="bi bi-file-earmark-medical"></i> Treatment Bills</a>
+<span class="nav-label">Logs</span>
+<a href="/receptionist/audit-logs"       class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Live search dropdown */
+  .patient-search-wrap { position: relative; }
+  .patient-results {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 1050;
+    background: #fff; border: 1px solid #d1d5db; border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.10); max-height: 260px;
+    overflow-y: auto; display: none;
+  }
+  .patient-results.show { display: block; }
+  .patient-result-item {
+    padding: .6rem 1rem; cursor: pointer; border-bottom: 1px solid #f3f4f6;
+    font-size: .88rem;
+  }
+  .patient-result-item:hover { background: #eff6ff; }
+  .patient-result-item .pid { font-size:.75rem; color:#6b7280; font-family:monospace; }
+
+  /* Slot grid */
+  .slot-grid { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .slot-btn {
+    padding: .4rem .9rem; border: 2px solid #e3e8f0;
+    border-radius: 6px; background: #fff; cursor: pointer;
+    font-size: .82rem; font-weight: 700; transition: all .15s;
+  }
+  .slot-btn:hover:not(.taken) { border-color: #2563eb; color: #2563eb; }
+  .slot-btn.taken {
+    background: #f8d7da; border-color: #f5c6cb;
+    color: #aaa; cursor: not-allowed; text-decoration: line-through;
+  }
+  .slot-btn.selected {
+    background: #2563eb; border-color: #2563eb; color: #fff;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-8">
+
+    <a href="/receptionist/dashboard" class="text-decoration-none text-muted mb-3 d-inline-block"
+       style="font-size:.88rem;">
+      <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+    </a>
+
+    <div class="hms-card">
+      <div class="card-header">
+        <i class="bi bi-calendar-plus text-primary"></i>
+        <h6>Book Appointment</h6>
+      </div>
+      <div class="card-body p-4">
+
+        <div id="formError" class="alert alert-danger py-2 d-none small mb-3"></div>
+
+        <div class="row g-3">
+
+          <!-- Patient search with live type-ahead -->
+          <div class="col-12">
+            <label class="form-label fw-bold">Patient <span class="text-danger">*</span></label>
+            <div class="patient-search-wrap">
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" id="patientSearch"
+                       class="form-control"
+                       placeholder="Type patient name or phone to search..."
+                       autocomplete="off" />
+                <button class="btn btn-outline-secondary btn-sm" type="button" id="clearPatientBtn"
+                        title="Clear selection" style="display:none;">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+              <div id="patientResults" class="patient-results"></div>
+            </div>
+            <!-- Hidden field stores selected patient id -->
+            <input type="hidden" id="selPatientId" />
+            <!-- Selected patient badge -->
+            <div id="selectedPatientBadge" class="mt-2 d-none">
+              <span class="badge bg-primary" style="font-size:.85rem; padding:.4rem .8rem;">
+                <i class="bi bi-person-fill me-1"></i>
+                <span id="selectedPatientName"></span>
+                &nbsp;·&nbsp; PT-<span id="selectedPatientPid"></span>
+              </span>
+            </div>
+            <div class="form-text text-muted">
+              Patient not registered yet?
+              <a href="/receptionist/register-patient" class="text-primary">Register here</a>
+            </div>
+          </div>
+
+          <!-- Department -->
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Department <span class="text-danger">*</span></label>
+            <select id="selDept" class="form-select">
+              <option value="">-- Select Department --</option>
+            </select>
+          </div>
+
+          <!-- Doctor (populated after dept selection) -->
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Doctor <span class="text-danger">*</span></label>
+            <select id="selDoctor" class="form-select" disabled>
+              <option value="">Select department first</option>
+            </select>
+          </div>
+
+          <!-- Appointment date -->
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Preferred Date <span class="text-danger">*</span></label>
+            <input type="date" id="apptDate" class="form-control" />
+          </div>
+
+          <!-- Mode -->
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Mode</label>
+            <select id="modeAppt" class="form-select">
+              <option value="In-Person">In-Person</option>
+              <option value="Teleconsult">Teleconsult</option>
+            </select>
+          </div>
+
+          <!-- Reason -->
+          <div class="col-12">
+            <label class="form-label fw-bold">Reason for Visit</label>
+            <input type="text" id="reason" class="form-control"
+                   placeholder="e.g. Fever, Follow-up, Routine checkup" />
+          </div>
+
+          <!-- Time Slots -->
+          <div class="col-12">
+            <label class="form-label fw-bold">
+              Available Slots <span class="text-danger">*</span>
+              <span id="slotLoadingBadge" class="d-none ms-2">
+                <div class="spinner-border spinner-border-sm text-primary"></div>
+              </span>
+            </label>
+            <div id="slotGrid" class="slot-grid">
+              <span class="text-muted small">Select doctor &amp; date first</span>
+            </div>
+            <input type="hidden" id="selectedSlot" />
+          </div>
+
+        </div>
+
+        <!-- Booking summary box -->
+        <div id="confirmBox" class="mt-4 p-3 rounded d-none"
+             style="background:#f0f9ff;border:1px solid #bae6fd;">
+          <div class="fw-bold text-primary mb-2">
+            <i class="bi bi-check2-square me-1"></i> Booking Summary
+          </div>
+          <div class="row g-1 small">
+            <div class="col-4 text-muted">Patient</div>
+            <div class="col-8 fw-semibold" id="sumPatient">—</div>
+            <div class="col-4 text-muted">Doctor</div>
+            <div class="col-8 fw-semibold" id="sumDoctor">—</div>
+            <div class="col-4 text-muted">Date &amp; Time</div>
+            <div class="col-8 fw-semibold" id="sumDateTime">—</div>
+            <div class="col-4 text-muted">Reason</div>
+            <div class="col-8" id="sumReason">—</div>
+          </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-3">
+          <button class="btn btn-hms-primary px-4" id="confirmBtn">
+            <span id="confirmSpinner" class="spinner-border spinner-border-sm me-2 d-none"></span>
+            <i class="bi bi-calendar-check me-1"></i> Book Appointment
+          </button>
+          <button type="button" class="btn btn-outline-secondary" onclick="location.reload()">
+            Reset
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  Book Appointment — with live patient type-ahead search
+//  Flow: Search patient → pick dept → pick doctor → pick date →
+//        pick slot → confirm booking
+// ══════════════════════════════════════════════════════════════════
+
+let selectedSlot  = null;
+let searchTimer   = null;
+
+// ── Patient live search ──────────────────────────────────────────
+const patientSearchInput = document.getElementById('patientSearch');
+const patientResults     = document.getElementById('patientResults');
+const selPatientId       = document.getElementById('selPatientId');
+const clearPatientBtn    = document.getElementById('clearPatientBtn');
+
+// Debounced search: fires 350ms after user stops typing
+patientSearchInput.addEventListener('input', function() {
+  const query = this.value.trim();
+  clearTimeout(searchTimer);
+
+  // Reset selection if user types again
+  selPatientId.value = '';
+  clearPatientBtn.style.display = 'none';
+  document.getElementById('selectedPatientBadge').classList.add('d-none');
+  updateSummary();
+
+  if (query.length < 2) {
+    patientResults.classList.remove('show');
+    patientResults.innerHTML = '';
+    return;
+  }
+
+  searchTimer = setTimeout(() => searchPatients(query), 350);
+});
+
+// Search patients by name or phone
+async function searchPatients(query) {
+  try {
+    patientResults.innerHTML = '<div class="patient-result-item text-muted">Searching...</div>';
+    patientResults.classList.add('show');
+
+    const data = await apiRequest('/receptionist/api/patients-list?search=' + encodeURIComponent(query));
+
+    if (!data.length) {
+      patientResults.innerHTML =
+        '<div class="patient-result-item text-muted">' +
+        'No patients found. <a href="/receptionist/register-patient">Register new patient</a></div>';
+      return;
+    }
+
+    patientResults.innerHTML = data.map(p =>
+      '<div class="patient-result-item" ' +
+      'data-id="' + p.patient_Id + '" ' +
+      'data-name="' + p.FName + ' ' + p.LName + '" ' +
+      'data-pid="' + p.patient_Id + '">' +
+      '<strong>' + p.FName + ' ' + p.LName + '</strong>' +
+      (p.contact_No ? ' &nbsp;·&nbsp; <span class="pid">' + p.contact_No + '</span>' : '') +
+      (p.blood_group ? ' &nbsp;<span class="badge bg-light text-dark border">' + p.blood_group + '</span>' : '') +
+      '<span class="pid float-end">PT-' + String(p.patient_Id).padStart(4,'0') + '</span>' +
+      '</div>'
+    ).join('');
+
+    // Click handler for each result item
+    patientResults.querySelectorAll('.patient-result-item[data-id]').forEach(item => {
+      item.addEventListener('click', () => selectPatient(
+        item.dataset.id, item.dataset.name, item.dataset.pid
+      ));
+    });
+
+  } catch(e) { console.error('Patient search error:', e); }
+}
+
+// Confirm patient selection — locks the search field
+function selectPatient(id, name, pid) {
+  selPatientId.value = id;
+  patientSearchInput.value = name;
+  patientResults.classList.remove('show');
+  patientResults.innerHTML = '';
+
+  // Show selected badge
+  document.getElementById('selectedPatientName').textContent = name;
+  document.getElementById('selectedPatientPid').textContent  = String(pid).padStart(4,'0');
+  document.getElementById('selectedPatientBadge').classList.remove('d-none');
+  clearPatientBtn.style.display = '';
+
+  updateSummary();
+}
+
+// Clear patient selection
+clearPatientBtn.addEventListener('click', () => {
+  selPatientId.value = '';
+  patientSearchInput.value = '';
+  patientResults.classList.remove('show');
+  clearPatientBtn.style.display = 'none';
+  document.getElementById('selectedPatientBadge').classList.add('d-none');
+  updateSummary();
+  patientSearchInput.focus();
+});
+
+// Hide results when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.patient-search-wrap')) {
+    patientResults.classList.remove('show');
+  }
+});
+
+// ── Load departments ──────────────────────────────────────────────
+async function loadDepts() {
+  try {
+    const data = await apiRequest('/admin/api/admin/departments');
+    document.getElementById('selDept').innerHTML =
+      '<option value="">-- Select Department --</option>' +
+      data.map(d => '<option value="' + d.dept_Id + '">' + d.dept_Name + '</option>').join('');
+  } catch(e) { console.error('Load depts:', e); }
+}
+
+// ── Dept change → load doctors ────────────────────────────────────
+// ── Dept change → load all doctors for that dept ─────────────────
+document.getElementById('selDept').addEventListener('change', async function() {
+  const deptId = this.value;
+  const selDoc = document.getElementById('selDoctor');
+  selDoc.disabled  = true;
+  selDoc.innerHTML = '<option value="">Loading doctors...</option>';
+  selectedSlot     = null;
+  document.getElementById('selectedSlot').value = '';
+  document.getElementById('slotGrid').innerHTML =
+    '<span class="text-muted small">Select doctor &amp; date first</span>';
+  updateSummary();
+
+  if (!deptId) { selDoc.innerHTML = '<option value="">Select department first</option>'; return; }
+
+  try {
+    const date = document.getElementById('apptDate').value;
+    const url  = '/receptionist/api/doctors-by-dept/' + deptId + (date ? '?date=' + date : '');
+    const data = await apiRequest(url);
+    selDoc.innerHTML =
+      '<option value="">-- Select Doctor --</option>' +
+      data.map(d => {
+        const label = 'Dr. ' + d.FName + ' ' + d.LName + (d.on_leave ? ' — Unavailable' : '');
+        return '<option value="' + d.doct_Id + '"' +
+               (d.on_leave ? ' disabled style="color:#aaa;background:#f8f8f8;"' : '') +
+               '>' + label + '</option>';
+      }).join('');
+    selDoc.disabled = false;
+  } catch(e) { console.error('Load doctors:', e); }
+});
+
+// ── Doctor change → load slots ────────────────────────────────────
+document.getElementById('selDoctor').addEventListener('change', loadSlots);
+
+// ── Date change → refresh leave status on existing doctor list, then reload slots
+document.getElementById('apptDate').addEventListener('change', async function() {
+  const deptId = document.getElementById('selDept').value;
+  const date   = this.value;
+  const selDoc = document.getElementById('selDoctor');
+
+  // If a department is already selected, refresh doctor list with leave info for new date
+  // Preserve current doctor selection if still valid (not on leave)
+  if (deptId) {
+    const prevDocId = selDoc.value;
+    try {
+      const data = await apiRequest('/receptionist/api/doctors-by-dept/' + deptId + '?date=' + date);
+      selDoc.innerHTML =
+        '<option value="">-- Select Doctor --</option>' +
+        data.map(d => {
+          const label = 'Dr. ' + d.FName + ' ' + d.LName + (d.on_leave ? ' — Unavailable' : '');
+          return '<option value="' + d.doct_Id + '"' +
+                 (d.on_leave ? ' disabled style="color:#aaa;background:#f8f8f8;"' : '') +
+                 '>' + label + '</option>';
+        }).join('');
+      selDoc.disabled = false;
+
+      // Restore previous selection only if that doctor is NOT on leave
+      const wasOnLeave = data.find(d => String(d.doct_Id) === String(prevDocId) && d.on_leave);
+      if (prevDocId && !wasOnLeave) {
+        selDoc.value = prevDocId;
+      } else if (wasOnLeave) {
+        // Doctor is now on leave for new date — reset slot too
+        selectedSlot = null;
+        document.getElementById('selectedSlot').value = '';
+        document.getElementById('slotGrid').innerHTML =
+          '<p class="text-warning small">Previously selected doctor is on leave for this date. Please choose another.</p>';
+        updateSummary();
+        loadSlots();
+        return;
+      }
+    } catch(e) { console.error('Refresh doctors:', e); }
+  }
+
+  loadSlots();
+});
+
+async function loadSlots() {
+  const doctorId = document.getElementById('selDoctor').value;
+  const date     = document.getElementById('apptDate').value;
+  const grid     = document.getElementById('slotGrid');
+  const badge    = document.getElementById('slotLoadingBadge');
+
+  selectedSlot = null;
+  document.getElementById('selectedSlot').value = '';
+
+  if (!doctorId || !date) {
+    grid.innerHTML = '<span class="text-muted small">Select doctor &amp; date first</span>';
+    return;
+  }
+
+  // Show loader
+  badge.classList.remove('d-none');
+  grid.innerHTML = '<span class="text-muted small">Loading slots...</span>';
+
+  try {
+    const data = await apiRequest(
+      '/receptionist/api/slots?doctor_id=' + doctorId + '&date=' + date
+    );
+    badge.classList.add('d-none');
+
+    if (!data.slots?.length) {
+      grid.innerHTML = '<p class="text-muted small">No slots available for this date.</p>';
+      return;
+    }
+
+    grid.innerHTML = data.slots.map(s =>
+      '<button class="slot-btn ' + (s.taken ? 'taken' : '') + '" ' +
+      (s.taken ? 'disabled' : '') +
+      ' data-time="' + s.time + '">' + s.time + '</button>'
+    ).join('');
+
+    // Slot click handler
+    grid.querySelectorAll('.slot-btn:not(.taken)').forEach(btn => {
+      btn.addEventListener('click', function() {
+        grid.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedSlot = this.dataset.time;
+        document.getElementById('selectedSlot').value = selectedSlot;
+        updateSummary();
+      });
+    });
+
+  } catch(e) {
+    badge.classList.add('d-none');
+    grid.innerHTML = '<span class="text-danger small">Failed to load slots.</span>';
+    console.error('Load slots:', e);
+  }
+}
+
+// ── Update booking summary box ────────────────────────────────────
+function updateSummary() {
+  const patientName = document.getElementById('selectedPatientName').textContent;
+  const patientId   = selPatientId.value;
+  const doctorText  = document.getElementById('selDoctor').selectedOptions[0]?.text || '—';
+  const date        = document.getElementById('apptDate').value;
+  const reason      = document.getElementById('reason').value;
+
+  const hasEnough   = patientId && doctorText !== '—' && date && selectedSlot;
+  const box         = document.getElementById('confirmBox');
+
+  if (hasEnough) {
+    document.getElementById('sumPatient').textContent  = patientName || '—';
+    document.getElementById('sumDoctor').textContent   = doctorText;
+    document.getElementById('sumDateTime').textContent = date + ' at ' + selectedSlot;
+    document.getElementById('sumReason').textContent   = reason || 'Not specified';
+    box.classList.remove('d-none');
+  } else {
+    box.classList.add('d-none');
+  }
+}
+
+// Update summary when reason changes
+document.getElementById('reason').addEventListener('input', updateSummary);
+
+// ── Book appointment ──────────────────────────────────────────────
+document.getElementById('confirmBtn').addEventListener('click', async () => {
+  const patientId = selPatientId.value;
+  const deptId    = document.getElementById('selDept').value;
+  const doctorId  = document.getElementById('selDoctor').value;
+  const date      = document.getElementById('apptDate').value;
+  const reason    = document.getElementById('reason').value;
+  const mode      = document.getElementById('modeAppt').value;
+  const errBox    = document.getElementById('formError');
+
+  // Validate all required fields
+  let errors = [];
+  if (!patientId)  errors.push('Select a patient');
+  if (!deptId)     errors.push('Select a department');
+  if (!doctorId)   errors.push('Select a doctor');
+  if (!date)       errors.push('Select a date');
+  if (!selectedSlot) errors.push('Select a time slot');
+
+  if (errors.length) {
+    errBox.textContent = errors.join(' · ');
+    errBox.classList.remove('d-none');
+    return;
+  }
+  errBox.classList.add('d-none');
+
+  const btn     = document.getElementById('confirmBtn');
+  const spinner = document.getElementById('confirmSpinner');
+  btn.disabled  = true;
+  spinner.classList.remove('d-none');
+
+  try {
+    const res = await apiRequest('/receptionist/api/book-appointment', {
+      method: 'POST',
+      body:   JSON.stringify({
+        patient_id:          parseInt(patientId),
+        doct_id:             parseInt(doctorId),
+        appointment_date:    date,
+        appointment_time:    selectedSlot,
+        reason:              reason,
+        mode_of_appointment: mode,
+      })
+    });
+
+    showToast('Appointment APT-' + String(res.appointment_id).padStart(4,'0') + ' booked!', 'success');
+    setTimeout(() => location.href = '/receptionist/dashboard', 1500);
+
+  } catch(err) {
+    errBox.textContent = err?.message || 'Booking failed — please try again.';
+    errBox.classList.remove('d-none');
+    btn.disabled = false;
+    spinner.classList.add('d-none');
+  }
+});
+
+// ── Set minimum date to today ─────────────────────────────────────
+document.getElementById('apptDate').min = new Date().toISOString().split('T')[0];
+
+// ── Init ──────────────────────────────────────────────────────────
+loadDepts();
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+<!-- ════════════════════════════════════════════════ DOCTOR ANALYSIS ═══ -->
+<div class="ac-page" id="page-doctors">
+  <div class="ac-filter">
+    <label>Filter</label>
+    <select id="doc-dept-filter">
+      <option value="">All Departments</option>
+    </select>
+    <input type="date" id="doc-from"><input type="date" id="doc-to">
+    <button class="btn btn-hms-primary btn-sm" onclick="loadDoctorTable(1)">Apply</button>
+  </div>
+  <div class="ac-card">
+    <div class="ac-card-header"><i class="bi bi-person-badge" style="color:#0d9488"></i><span
+        class="ac-card-title">Doctor performance analysis</span></div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr>
+              <th>Doctor</th>
+              <th>Department</th>
+              <th>Total Appts</th>
+              <th>Completed</th>
+              <th>Revenue</th>
+              <th>Completion %</th>
+              <th>Avg per Appt</th>
+            </tr>
+          </thead>
+          <tbody id="doctor-body"></tbody>
+        </table>
+      </div>
+      <div class="ac-pagination" id="doctor-pagination"></div>
+    </div>
+  </div>
+</div>
+

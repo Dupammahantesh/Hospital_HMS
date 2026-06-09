@@ -1,0 +1,18 @@
+<!-- ════════════════════════════════════════════════ ALERT SYSTEM ═══ -->
+<div class="ac-page" id="page-alerts">
+  <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+    <span style="font-size:13px;color:#134e4a">Showing <strong id="alert-total">0</strong> active alerts</span>
+    <select class="form-select form-select-sm ms-auto" style="width:auto" onchange="filterAlerts(this.value)">
+      <option value="">All Severities</option>
+      <option value="critical">🚨 Critical</option>
+      <option value="warning">⚠️ Warning</option>
+      <option value="info">ℹ️ Info</option>
+    </select>
+    <button class="btn btn-hms-outline btn-sm" onclick="loadAlerts()"><i class="bi bi-arrow-clockwise"></i>
+      Refresh</button>
+  </div>
+  <div id="alert-list">
+    <div class="text-center py-4" style="color:#5eada2">Loading alerts…</div>
+  </div>
+</div>
+

@@ -1,0 +1,59 @@
+<!-- ══════════════════════════════════════════════ STAFF ACTIVITY ═══ -->
+<div class="ac-page" id="page-staff">
+  <div class="kpi-grid-4">
+    <div class="kpi-card teal">
+      <div class="kpi-label">Active Users (7 days)</div>
+      <div class="kpi-value" id="staff-active">—</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Inactive Users</div>
+      <div class="kpi-value" id="staff-inactive">—</div>
+      <div class="kpi-sub">No activity in 7 days</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">Shifts Today</div>
+      <div class="kpi-value" id="staff-shifts">—</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Total Actions (7d)</div>
+      <div class="kpi-value" id="staff-actions">—</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="ac-card" style="margin-bottom:0">
+      <div class="ac-card-header"><i class="bi bi-person-lines-fill" style="color:#0d9488"></i><span
+          class="ac-card-title">User activity (last 7 days)</span></div>
+      <div class="ac-card-body" id="staff-activity-list">
+        <div style="color:#5eada2;font-size:12px">Loading…</div>
+      </div>
+      <div class="ac-pagination" id="staff-activity-pagination"></div>
+    </div>
+    <div>
+      <div class="chart-card" style="margin-bottom:14px">
+        <div class="chart-title">Actions per User</div>
+        <div class="chart-sub">Creates vs edits</div>
+        <div style="position:relative;height:170px"><canvas id="staffActChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Activity by Role</div>
+        <div class="chart-sub">Action count per role</div>
+        <div style="position:relative;height:140px"><canvas id="staffRoleChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="ac-section">Shift Coverage — Last 7 Days</div>
+  <div class="chart-card" style="margin-bottom:14px">
+    <div class="chart-title">Daily Shift Count</div>
+    <div class="chart-sub">Staff shifts scheduled per day</div>
+    <div style="position:relative;height:150px"><canvas id="shiftChart"></canvas></div>
+  </div>
+  <div class="ac-section">Inactive Users</div>
+  <div class="ac-card">
+    <div class="ac-card-header"><i class="bi bi-person-x text-danger"></i><span class="ac-card-title">Users with no
+        activity in last 7 days</span><span class="ac-card-sub" id="inactive-count">—</span></div>
+    <div class="ac-card-body" id="inactive-users-list">
+      <div style="color:#5eada2;font-size:12px">Loading…</div>
+    </div>
+  </div>
+</div>
+

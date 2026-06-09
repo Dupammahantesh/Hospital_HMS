@@ -1,0 +1,456 @@
+{% extends "common/base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_heading %}Hospital Analytics{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Main</span>
+<a href="/admin/dashboard"    class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/admin/users"        class="nav-link"><i class="bi bi-people-fill"></i> Users &amp; Roles</a>
+<a href="/admin/doctors"      class="nav-link"><i class="bi bi-person-badge-fill"></i> Doctors</a>
+<a href="/admin/departments"  class="nav-link"><i class="bi bi-building"></i> Departments</a>
+<a href="/admin/patients"     class="nav-link"><i class="bi bi-person-lines-fill"></i> Patients</a>
+<span class="nav-label">Operations</span>
+<a href="/admin/appointments" class="nav-link"><i class="bi bi-calendar2-check"></i> Appointments</a>
+<a href="/admin/leave-management" class="nav-link"><i class="bi bi-calendar-x"></i> Leave Management</a>
+<a href="/admin/billing"      class="nav-link"><i class="bi bi-credit-card-2-front"></i> Billing</a>
+<a href="/admin/analytics"    class="nav-link active"><i class="bi bi-graph-up"></i> Analytics</a>
+<a href="/admin/audit-logs"   class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Filter Bar -->
+<div class="hms-card mb-4 p-3">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div class="d-flex align-items-center gap-2">
+      <label class="fw-semibold text-muted small mb-0">From</label>
+      <input type="date" id="filterFrom" class="form-control form-control-sm" style="max-width:150px;" />
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <label class="fw-semibold text-muted small mb-0">To</label>
+      <input type="date" id="filterTo" class="form-control form-control-sm" style="max-width:150px;" />
+    </div>
+    <select id="deptFilter" class="form-select form-select-sm" style="max-width:200px;">
+      <option value="">All Departments</option>
+    </select>
+    <button class="btn btn-sm btn-hms-primary" id="applyBtn"><i class="bi bi-funnel me-1"></i>Apply</button>
+    <button class="btn btn-sm btn-outline-secondary" id="clearBtn"><i class="bi bi-x-lg me-1"></i>Clear</button>
+    <span id="filterLabel" class="text-muted small ms-auto">Showing: Last 30 Days</span>
+  </div>
+</div>
+
+<!-- Row 1: Patient Age Distribution (Bar) + Gender Split (Doughnut) -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-bar-chart-steps text-primary"></i>
+        <h6>Patient Age Group Distribution</h6>
+        <span class="badge bg-primary ms-auto">Bar Chart</span>
+      </div>
+      <div class="card-body"><canvas id="ageGroupChart" height="110"></canvas></div>
+      <div class="card-footer text-muted small"><i class="bi bi-info-circle me-1"></i>
+        Count of registered patients by age bracket (all time)
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-gender-ambiguous text-info"></i>
+        <h6>Patient Gender Distribution</h6>
+        <span class="badge bg-info ms-auto">Doughnut</span>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="genderChart" style="max-width:260px;max-height:260px;"></canvas>
+        <p id="genderNoData" class="text-muted d-none">No gender data</p>
+      </div>
+      <div class="card-footer text-muted small"><i class="bi bi-info-circle me-1"></i>
+        Gender breakdown of all registered patients
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 2: Monthly Patient Registrations (Bar) + Appointment Mode (Pie) -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-person-plus text-success"></i>
+        <h6>New Patient Registrations (Last 6 Months)</h6>
+        <span class="badge bg-success ms-auto">Bar Chart</span>
+      </div>
+      <div class="card-body"><canvas id="regTrendChart" height="110"></canvas></div>
+      <div class="card-footer text-muted small"><i class="bi bi-info-circle me-1"></i>
+        Monthly count of newly registered patients
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-diagram-3 text-warning"></i>
+        <h6>Appointment Mode Split</h6>
+        <span class="badge bg-warning text-dark ms-auto">Pie Chart</span>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="modeChart" style="max-width:260px;max-height:260px;"></canvas>
+        <p id="modeNoData" class="text-muted d-none">No mode data</p>
+      </div>
+      <div class="card-footer text-muted small"><i class="bi bi-info-circle me-1"></i>
+        In-Person vs Online appointments in selected range
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 3: Revenue Billed vs Collected (Dual Bar - full width) -->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="hms-card">
+      <div class="card-header">
+        <i class="bi bi-currency-rupee text-success"></i>
+        <h6>Billed Amount vs Collected Revenue (Last 6 Months)</h6>
+        <span class="badge bg-success ms-auto">Grouped Bar</span>
+      </div>
+      <div class="card-body"><canvas id="revBilledChart" height="65"></canvas></div>
+      <div class="card-footer text-muted small"><i class="bi bi-info-circle me-1"></i>
+        Compare total billed amounts against actual payments collected — identifies collection gap
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 4: Bill Status Distribution (Bar) + Department Appointments (Horizontal Bar) -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-receipt text-danger"></i>
+        <h6>Bill Status Breakdown</h6>
+        <span class="badge bg-danger ms-auto">Bar Chart</span>
+      </div>
+      <div class="card-body"><canvas id="billStatusChart" height="130"></canvas></div>
+      <div class="card-footer text-muted small"><i class="bi bi-info-circle me-1"></i>
+        Count of bills in each status (Paid, Pending, Partial)
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-building" style="color:#7c3aed;"></i>
+        <h6>Department-wise Appointments (Selected Range)</h6>
+        <span class="badge ms-auto" style="background:#7c3aed;">Horizontal Bar</span>
+      </div>
+      <div class="card-body"><canvas id="deptApptChart" height="130"></canvas></div>
+      <div class="card-footer text-muted small"><i class="bi bi-info-circle me-1"></i>
+        Total appointments per department in the selected date range
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 5: Top 10 Doctors by Revenue (Horizontal Bar - full width) -->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="hms-card">
+      <div class="card-header">
+        <i class="bi bi-trophy-fill text-warning"></i>
+        <h6>Top 10 Doctors by Revenue Collected</h6>
+        <span class="badge bg-warning text-dark ms-auto">Horizontal Bar</span>
+      </div>
+      <div class="card-body"><canvas id="docRevChart" height="60"></canvas></div>
+      <div class="card-footer text-muted small"><i class="bi bi-info-circle me-1"></i>
+        Doctors ranked by total payment amount collected from their patients (all time)
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CHARTS = {};
+const PALETTE = [
+  '#2563eb','#10b981','#f59e0b','#ef4444',
+  '#7c3aed','#0ea5e9','#be185d','#f97316',
+  '#84cc16','#a855f7','#06b6d4','#ec4899'
+];
+
+function destroyChart(id) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); delete CHARTS[id]; }
+}
+
+// Default: last 30 days
+(function initDates() {
+  const today = new Date();
+  const from  = new Date(); from.setDate(today.getDate() - 29);
+  document.getElementById('filterTo').value   = today.toISOString().slice(0, 10);
+  document.getElementById('filterFrom').value = from.toISOString().slice(0, 10);
+})();
+
+// Load department dropdown
+async function loadDepts() {
+  try {
+    const data = await apiRequest('/admin/api/admin/departments');
+    const list = data.items || data;
+    document.getElementById('deptFilter').innerHTML =
+      '<option value="">All Departments</option>' +
+      list.map(d => '<option value="' + d.dept_Id + '">' + d.dept_Name + '</option>').join('');
+  } catch(e) { console.error('Load depts:', e); }
+}
+
+function buildQuery() {
+  const from = document.getElementById('filterFrom').value;
+  const to   = document.getElementById('filterTo').value;
+  const dept = document.getElementById('deptFilter').value;
+  const parts = [];
+  if (from) parts.push('date_from=' + from);
+  if (to)   parts.push('date_to='   + to);
+  if (dept) parts.push('dept_id='   + dept);
+  return parts.length ? '?' + parts.join('&') : '';
+}
+
+async function loadAnalytics() {
+  const from = document.getElementById('filterFrom').value;
+  const to   = document.getElementById('filterTo').value;
+  document.getElementById('filterLabel').textContent =
+    from && to ? 'Showing: ' + from + ' → ' + to : 'Showing: Last 30 Days';
+
+  try {
+    const data = await apiRequest('/admin/api/admin/analytics-extended' + buildQuery());
+    renderAgeGroup(data);
+    renderGender(data);
+    renderRegTrend(data);
+    renderMode(data);
+    renderRevBilled(data);
+    renderBillStatus(data);
+    renderDeptAppt(data);
+    renderDocRev(data);
+  } catch(e) { console.error('Analytics load error:', e); }
+}
+
+// 1. Patient Age Group — Bar
+function renderAgeGroup(data) {
+  destroyChart('ageGroupChart');
+  if (!data.age_labels?.length) return;
+  CHARTS['ageGroupChart'] = new Chart(document.getElementById('ageGroupChart'), {
+    type: 'bar',
+    data: {
+      labels: data.age_labels,
+      datasets: [{ label: 'Patients', data: data.age_counts,
+        backgroundColor: PALETTE, borderRadius: 6 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Age Group' } },
+        y: { beginAtZero: true, title: { display: true, text: 'Patients' }, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+}
+
+// 2. Gender — Doughnut
+function renderGender(data) {
+  destroyChart('genderChart');
+  const canvas = document.getElementById('genderChart');
+  const noData = document.getElementById('genderNoData');
+  if (!data.gender_labels?.length) {
+    canvas.classList.add('d-none'); noData.classList.remove('d-none'); return;
+  }
+  canvas.classList.remove('d-none'); noData.classList.add('d-none');
+  CHARTS['genderChart'] = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: data.gender_labels,
+      datasets: [{ data: data.gender_counts,
+        backgroundColor: ['#2563eb','#ec4899','#10b981','#f59e0b'],
+        borderColor: '#fff', borderWidth: 3 }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 12 } },
+        tooltip: { callbacks: { label: ctx => {
+          const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+          return ` ${ctx.label}: ${ctx.parsed} (${total ? ((ctx.parsed/total)*100).toFixed(1) : 0}%)`;
+        }}}
+      }
+    }
+  });
+}
+
+// 3. Monthly Registrations — Bar
+function renderRegTrend(data) {
+  destroyChart('regTrendChart');
+  if (!data.reg_labels?.length) return;
+  CHARTS['regTrendChart'] = new Chart(document.getElementById('regTrendChart'), {
+    type: 'bar',
+    data: {
+      labels: data.reg_labels,
+      datasets: [{ label: 'New Patients', data: data.reg_counts,
+        backgroundColor: '#10b981', hoverBackgroundColor: '#059669', borderRadius: 6 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Month' } },
+        y: { beginAtZero: true, title: { display: true, text: 'Registrations' }, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+}
+
+// 4. Appointment Mode — Pie
+function renderMode(data) {
+  destroyChart('modeChart');
+  const canvas = document.getElementById('modeChart');
+  const noData = document.getElementById('modeNoData');
+  if (!data.mode_labels?.length) {
+    canvas.classList.add('d-none'); noData.classList.remove('d-none'); return;
+  }
+  canvas.classList.remove('d-none'); noData.classList.add('d-none');
+  CHARTS['modeChart'] = new Chart(canvas, {
+    type: 'pie',
+    data: {
+      labels: data.mode_labels,
+      datasets: [{ data: data.mode_counts,
+        backgroundColor: ['#2563eb','#f59e0b','#10b981','#7c3aed'],
+        borderColor: '#fff', borderWidth: 2 }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 12 } },
+        tooltip: { callbacks: { label: ctx => {
+          const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+          return ` ${ctx.label}: ${ctx.parsed} (${total ? ((ctx.parsed/total)*100).toFixed(1) : 0}%)`;
+        }}}
+      }
+    }
+  });
+}
+
+// 5. Revenue Billed vs Collected — Grouped Bar
+function renderRevBilled(data) {
+  destroyChart('revBilledChart');
+  if (!data.rev_billed_labels?.length) return;
+  CHARTS['revBilledChart'] = new Chart(document.getElementById('revBilledChart'), {
+    type: 'bar',
+    data: {
+      labels: data.rev_billed_labels,
+      datasets: [
+        { label: 'Total Billed (₹)', data: data.rev_billed_data,
+          backgroundColor: 'rgba(37,99,235,0.7)', borderRadius: 4 },
+        { label: 'Collected (₹)',    data: data.rev_paid_data,
+          backgroundColor: 'rgba(16,185,129,0.7)', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Month' } },
+        y: { beginAtZero: true, ticks: { callback: v => '₹' + v } }
+      }
+    }
+  });
+}
+
+// 6. Bill Status Distribution — Bar
+function renderBillStatus(data) {
+  destroyChart('billStatusChart');
+  if (!data.bill_status_labels?.length) return;
+  const colors = { Paid: '#10b981', Pending: '#f59e0b', Partial: '#0ea5e9', Overdue: '#ef4444' };
+  CHARTS['billStatusChart'] = new Chart(document.getElementById('billStatusChart'), {
+    type: 'bar',
+    data: {
+      labels: data.bill_status_labels,
+      datasets: [{ label: 'Bills', data: data.bill_status_counts,
+        backgroundColor: data.bill_status_labels.map(l => colors[l] || '#7c3aed'),
+        borderRadius: 6 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Status' } },
+        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+}
+
+// 7. Department Appointments — Horizontal Bar
+function renderDeptAppt(data) {
+  destroyChart('deptApptChart');
+  if (!data.dept_appt_labels?.length) return;
+  CHARTS['deptApptChart'] = new Chart(document.getElementById('deptApptChart'), {
+    type: 'bar',
+    data: {
+      labels: data.dept_appt_labels,
+      datasets: [{ label: 'Appointments', data: data.dept_appt_counts,
+        backgroundColor: PALETTE, borderRadius: 6 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { stepSize: 1 } },
+        y: { ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// 8. Top Doctors by Revenue — Horizontal Bar
+function renderDocRev(data) {
+  destroyChart('docRevChart');
+  if (!data.doc_rev_labels?.length) return;
+  CHARTS['docRevChart'] = new Chart(document.getElementById('docRevChart'), {
+    type: 'bar',
+    data: {
+      labels: data.doc_rev_labels,
+      datasets: [{ label: 'Revenue (₹)', data: data.doc_rev_data,
+        backgroundColor: '#7c3aed', hoverBackgroundColor: '#5b21b6', borderRadius: 6 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ₹${Number(ctx.parsed.x).toLocaleString('en-IN')}` } }
+      },
+      scales: {
+        x: { beginAtZero: true, ticks: { callback: v => '₹' + v } },
+        y: { ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// Events
+document.getElementById('applyBtn').addEventListener('click', loadAnalytics);
+document.getElementById('clearBtn').addEventListener('click', () => {
+  const today = new Date();
+  const from  = new Date(); from.setDate(today.getDate() - 29);
+  document.getElementById('filterTo').value   = today.toISOString().slice(0, 10);
+  document.getElementById('filterFrom').value = from.toISOString().slice(0, 10);
+  document.getElementById('deptFilter').value = '';
+  loadAnalytics();
+});
+
+loadDepts();
+loadAnalytics();
+</script>
+{% endblock %}

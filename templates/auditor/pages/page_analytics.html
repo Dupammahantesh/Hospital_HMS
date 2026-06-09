@@ -1,0 +1,234 @@
+<!-- ══════════════════════════════════════════════════ ANALYTICS ═══ -->
+<div class="ac-page" id="page-analytics">
+
+  <!-- KPI Cards -->
+  <div class="chart-grid" style="grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px">
+    <div class="chart-card" style="padding:14px;text-align:center">
+      <div style="font-size:11px;color:var(--clr-muted);margin-bottom:4px">Total Patients</div>
+      <div id="ea-kpi-patients" style="font-size:22px;font-weight:700;color:#16a34a">—</div>
+    </div>
+    <div class="chart-card" style="padding:14px;text-align:center">
+      <div style="font-size:11px;color:var(--clr-muted);margin-bottom:4px">Total Doctors</div>
+      <div id="ea-kpi-doctors" style="font-size:22px;font-weight:700;color:#4f8ef7">—</div>
+    </div>
+    <div class="chart-card" style="padding:14px;text-align:center">
+      <div style="font-size:11px;color:var(--clr-muted);margin-bottom:4px">All Appointments</div>
+      <div id="ea-kpi-appts" style="font-size:22px;font-weight:700;color:#8b5cf6">—</div>
+    </div>
+    <div class="chart-card" style="padding:14px;text-align:center">
+      <div style="font-size:11px;color:var(--clr-muted);margin-bottom:4px">Total Revenue</div>
+      <div id="ea-kpi-revenue" style="font-size:22px;font-weight:700;color:#f59e0b">—</div>
+    </div>
+    <div class="chart-card" style="padding:14px;text-align:center">
+      <div style="font-size:11px;color:var(--clr-muted);margin-bottom:4px">Pending Bills</div>
+      <div id="ea-kpi-pending" style="font-size:22px;font-weight:700;color:#ef4444">—</div>
+    </div>
+  </div>
+
+  <!-- Row 1: Revenue trend (line, full width) -->
+  <div class="chart-grid" style="grid-template-columns:1fr;margin-bottom:12px">
+    <div class="chart-card">
+      <div class="chart-title">📈 Total Revenue by Month (Last 6 Months)</div>
+      <div class="chart-sub">Monthly revenue trend — identify peak and low periods</div>
+      <div style="position:relative;height:200px"><canvas id="ea-revMonthly"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 2: Billed vs Collected (grouped bar, full width) -->
+  <div class="chart-grid" style="grid-template-columns:1fr;margin-bottom:12px">
+    <div class="chart-card">
+      <div class="chart-title">💰 Billed vs Collected Revenue (Last 6 Months)</div>
+      <div class="chart-sub">Monthly comparison — reveals collection efficiency and outstanding gap</div>
+      <div style="position:relative;height:200px"><canvas id="ea-billedVsCollected"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 3: Patient Age + Patient Gender + Blood Group -->
+  <div class="chart-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px">
+    <div class="chart-card">
+      <div class="chart-title">👤 Patient Age Distribution</div>
+      <div class="chart-sub">All-time patient age breakdown</div>
+      <div style="position:relative;height:190px"><canvas id="ea-ageChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">⚥ Patient Gender Distribution</div>
+      <div class="chart-sub">Male / Female / Other share</div>
+      <div style="position:relative;height:190px"><canvas id="ea-genderChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">🩸 Blood Group Distribution</div>
+      <div class="chart-sub">Patient blood group breakdown</div>
+      <div style="position:relative;height:190px"><canvas id="ea-bgChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 4: New registrations (line) + Payment method (pie) -->
+  <div class="chart-grid" style="grid-template-columns:2fr 1fr;margin-bottom:12px">
+    <div class="chart-card">
+      <div class="chart-title">📅 New Patient Registrations per Month</div>
+      <div class="chart-sub">Patient inflow trend — last 6 months</div>
+      <div style="position:relative;height:195px"><canvas id="ea-regTrend"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">💳 Payment Method Share</div>
+      <div class="chart-sub">Cash / UPI / Card / Insurance</div>
+      <div style="position:relative;height:195px"><canvas id="ea-payMethod"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 5: Appointment Status (pie) + Time Slots (bar) + Dept Traffic (bar) -->
+  <div class="chart-grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:12px">
+    <div class="chart-card">
+      <div class="chart-title">📋 Appointment Status Breakdown</div>
+      <div class="chart-sub">Completed / Cancelled / No-Show / Scheduled</div>
+      <div style="position:relative;height:195px"><canvas id="ea-apptStatus"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">🕐 Appointment Time-Slot Distribution</div>
+      <div class="chart-sub">Morning / Afternoon / Evening / Night</div>
+      <div style="position:relative;height:195px"><canvas id="ea-timeSlot"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">🏥 Appointments per Department</div>
+      <div class="chart-sub">Department-wise patient traffic</div>
+      <div style="position:relative;height:195px"><canvas id="ea-deptAppt"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 6: Doctor Workload (h-bar) + Doctor Experience (bar) -->
+  <div class="chart-grid" style="grid-template-columns:3fr 2fr;margin-bottom:12px">
+    <div class="chart-card">
+      <div class="chart-title">👨‍⚕️ Doctor Workload — Appointments per Doctor (Top 10)</div>
+      <div class="chart-sub">Identifies busiest and underutilised doctors</div>
+      <div style="position:relative;height:240px"><canvas id="ea-workload"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">🎓 Doctor Experience Distribution</div>
+      <div class="chart-sub">Workforce seniority breakdown</div>
+      <div style="position:relative;height:240px"><canvas id="ea-expDist"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 7: Treatment Category Usage (h-bar, full width) -->
+  <div class="chart-grid" style="grid-template-columns:1fr;margin-bottom:12px">
+    <div class="chart-card">
+      <div class="chart-title">💊 Treatment Category Usage</div>
+      <div class="chart-sub">Which treatment types are billed most — helps with resource planning</div>
+      <div style="position:relative;height:200px"><canvas id="ea-treatCat"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Enhanced Analytics loader ───────────────────────────────────────
+async function loadEnhancedAnalytics() {
+  try {
+    const d = await (await fetch('/api/auditor/enhanced-analytics')).json();
+
+    // KPI cards
+    document.getElementById('ea-kpi-patients').textContent = d.kpi_patients?.toLocaleString() || '0';
+    document.getElementById('ea-kpi-doctors').textContent  = d.kpi_doctors  || '0';
+    document.getElementById('ea-kpi-appts').textContent    = d.kpi_appts?.toLocaleString() || '0';
+    document.getElementById('ea-kpi-revenue').textContent  = '₹' + ((d.kpi_revenue || 0) >= 100000
+      ? ((d.kpi_revenue/100000).toFixed(1) + 'L')
+      : ((d.kpi_revenue || 0) >= 1000 ? ((d.kpi_revenue/1000).toFixed(1) + 'k') : (d.kpi_revenue || 0)));
+    document.getElementById('ea-kpi-pending').textContent  = d.kpi_pending_bills || '0';
+
+    const COLORS = ['rgba(79,142,247,.75)','rgba(139,92,246,.75)','rgba(22,163,74,.75)',
+                    'rgba(245,158,11,.75)','rgba(239,68,68,.75)','rgba(13,148,136,.75)',
+                    'rgba(249,115,22,.75)','rgba(168,85,247,.75)','rgba(20,184,166,.75)',
+                    'rgba(251,191,36,.75)'];
+    const B = BASE_OPT;
+    const P = PIE_OPT;
+
+    // 1. Monthly Revenue Line
+    safeChart('ea-revMonthly', { type:'line', data:{ labels: d.rev_monthly_labels||[], datasets:[{
+      label:'Revenue (₹)', data: d.rev_monthly_data||[], borderColor:'#16a34a',
+      backgroundColor:'rgba(22,163,74,.1)', tension:.4, fill:true, borderWidth:2, pointRadius:3
+    }]}, options:{ ...B, scales:{ x:B.scales.x, y:{ ...B.scales.y,
+      ticks:{ color:'#8ac4bc', font:{size:10}, callback: v=>'₹'+(v>=1000?(v/1000).toFixed(0)+'k':v) }
+    }}}});
+
+    // 2. Billed vs Collected Grouped Bar
+    safeChart('ea-billedVsCollected', { type:'bar', data:{ labels: d.bvc_labels||[], datasets:[
+      { label:'Billed', data: d.bvc_billed||[], backgroundColor:'rgba(79,142,247,.7)', borderRadius:3, borderWidth:0 },
+      { label:'Collected', data: d.bvc_collected||[], backgroundColor:'rgba(22,163,74,.7)', borderRadius:3, borderWidth:0 }
+    ]}, options:{ ...B, plugins:{ legend:{ display:true, labels:{ color:'#5eada2', font:{size:11} } } },
+      scales:{ x:B.scales.x, y:{ ...B.scales.y, ticks:{ color:'#8ac4bc', font:{size:10},
+        callback: v=>'₹'+(v>=1000?(v/1000).toFixed(0)+'k':v) } } }
+    }});
+
+    // 3. Age Distribution Bar
+    safeChart('ea-ageChart', { type:'bar', data:{ labels: d.age_labels||[], datasets:[{
+      data: d.age_counts||[], backgroundColor: COLORS, borderRadius:4, borderWidth:0
+    }]}, options: B });
+
+    // 4. Gender Pie
+    safeChart('ea-genderChart', { type:'pie', data:{ labels: d.gender_labels||[], datasets:[{
+      data: d.gender_counts||[], backgroundColor:['rgba(79,142,247,.8)','rgba(239,68,68,.8)','rgba(13,148,136,.8)'],
+      borderColor:'#fff', borderWidth:3
+    }]}, options: P });
+
+    // 5. Blood Group Pie
+    safeChart('ea-bgChart', { type:'doughnut', data:{ labels: d.bg_labels||[], datasets:[{
+      data: d.bg_counts||[], backgroundColor: COLORS, borderColor:'#fff', borderWidth:3
+    }]}, options: P });
+
+    // 6. New Registrations Line
+    safeChart('ea-regTrend', { type:'line', data:{ labels: d.monthly_reg_labels||[], datasets:[{
+      label:'New Patients', data: d.monthly_reg_counts||[], borderColor:'#8b5cf6',
+      backgroundColor:'rgba(139,92,246,.1)', tension:.4, fill:true, borderWidth:2, pointRadius:3
+    }]}, options: B });
+
+    // 7. Payment Method Doughnut
+    safeChart('ea-payMethod', { type:'doughnut', data:{ labels: d.pay_method_labels||[], datasets:[{
+      data: d.pay_method_counts||[], backgroundColor: COLORS, borderColor:'#fff', borderWidth:3
+    }]}, options: P });
+
+    // 8. Appointment Status Pie
+    const statusColors = { Completed:'rgba(22,163,74,.8)', Scheduled:'rgba(79,142,247,.8)',
+      'No-Show':'rgba(239,68,68,.8)', Cancelled:'rgba(245,158,11,.8)' };
+    safeChart('ea-apptStatus', { type:'pie', data:{ labels: d.appt_status_labels||[], datasets:[{
+      data: d.appt_status_counts||[],
+      backgroundColor: (d.appt_status_labels||[]).map(l=>statusColors[l]||'rgba(148,163,184,.7)'),
+      borderColor:'#fff', borderWidth:3
+    }]}, options: P });
+
+    // 9. Time Slot Bar
+    safeChart('ea-timeSlot', { type:'bar', data:{ labels: d.slot_labels||[], datasets:[{
+      data: d.slot_counts||[], backgroundColor:['rgba(245,158,11,.75)','rgba(239,68,68,.75)','rgba(139,92,246,.75)','rgba(30,41,59,.75)'],
+      borderRadius:4, borderWidth:0
+    }]}, options: B });
+
+    // 10. Dept Appointments H-Bar
+    safeChart('ea-deptAppt', { type:'bar', data:{ labels: d.dept_appt_labels||[], datasets:[{
+      data: d.dept_appt_counts||[], backgroundColor:'rgba(13,148,136,.75)', borderRadius:3, borderWidth:0
+    }]}, options:{ ...B, indexAxis:'y' } });
+
+    // 11. Doctor Workload H-Bar
+    safeChart('ea-workload', { type:'bar', data:{ labels: d.workload_labels||[], datasets:[{
+      label:'Appointments', data: d.workload_counts||[], backgroundColor:'rgba(79,142,247,.75)', borderRadius:3, borderWidth:0
+    }]}, options:{ ...B, indexAxis:'y' } });
+
+    // 12. Doctor Experience Bar
+    safeChart('ea-expDist', { type:'bar', data:{ labels: d.exp_labels||[], datasets:[{
+      data: d.exp_counts||[], backgroundColor: COLORS, borderRadius:4, borderWidth:0
+    }]}, options: B });
+
+    // 13. Treatment Category H-Bar
+    safeChart('ea-treatCat', { type:'bar', data:{ labels: d.treat_cat_labels||[], datasets:[{
+      label:'Times Used', data: d.treat_cat_counts||[], backgroundColor:'rgba(249,115,22,.75)', borderRadius:3, borderWidth:0
+    }]}, options:{ ...B, indexAxis:'y' } });
+
+  } catch(err) {
+    console.error('[Enhanced Analytics]', err);
+  }
+}
+
+// Trigger when analytics tab is opened
+document.addEventListener('DOMContentLoaded', () => {
+  // Hook into existing tab navigation
+  const origNav = window.tabNav || null;
+});
+</script>

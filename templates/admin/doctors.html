@@ -1,0 +1,472 @@
+{% extends "common/base.html" %}
+{% block title %}Doctors{% endblock %}
+{% block page_heading %}Doctors{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Main</span>
+<a href="/admin/dashboard" class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/admin/users" class="nav-link"><i class="bi bi-people-fill"></i> Users &amp; Roles</a>
+<a href="/admin/doctors" class="nav-link active"><i class="bi bi-person-badge-fill"></i> Doctors</a>
+<a href="/admin/departments" class="nav-link"><i class="bi bi-building"></i> Departments</a>
+<a href="/admin/patients" class="nav-link"><i class="bi bi-person-lines-fill"></i> Patients</a>
+<span class="nav-label">Operations</span>
+<a href="/admin/appointments" class="nav-link"><i class="bi bi-calendar2-check"></i> Appointments</a>
+<a href="/admin/leave-management" class="nav-link"><i class="bi bi-calendar-x"></i> Leave Management</a>
+<a href="/admin/billing" class="nav-link"><i class="bi bi-credit-card-2-front"></i> Billing</a>
+<a href="/admin/analytics" class="nav-link"><i class="bi bi-graph-up"></i> Analytics</a>
+<a href="/admin/audit-logs" class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filter + Add button bar -->
+<div class="filter-bar">
+  <input type="text" id="searchInput" class="form-control form-control-sm" style="max-width:240px;"
+    placeholder="Search doctor name..." />
+  <select id="deptFilter" class="form-select form-select-sm" style="max-width:200px;">
+    <option value="">All Departments</option>
+  </select>
+  <button class="btn btn-sm btn-hms-primary ms-auto" data-bs-toggle="modal" data-bs-target="#doctorModal"
+    id="addDoctorBtn">
+    <i class="bi bi-plus-lg me-1"></i> Add Doctor
+  </button>
+</div>
+
+<!-- Doctors table -->
+<div class="hms-card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table hms-table mb-0">
+        <thead>
+          <tr>
+            <th>Name</th><th>Department</th><th>Specialisation</th>
+            <th>Dept Head</th><th>Contact</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="doctorsBody">
+          <tr><td colspan="6" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-end p-3" id="doctorsPagination"></div>
+  </div>
+</div>
+
+<!-- ── Add / Edit Doctor Modal ──────────────────────────────────── -->
+<div class="modal fade" id="doctorModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="doctorModalTitle">Add Doctor</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editDoctorId" />
+        <!-- Dept-head warning shown when head already exists for chosen dept -->
+        <div id="deptHeadWarning" class="alert alert-warning py-2 d-none small">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i>
+          <span id="deptHeadWarningText"></span>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">First Name <span class="text-danger">*</span></label>
+            <input type="text" id="dFName" class="form-control" />
+            <div class="invalid-feedback">First name is required.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Last Name <span class="text-danger">*</span></label>
+            <input type="text" id="dLName" class="form-control" />
+            <div class="invalid-feedback">Last name is required.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Gender</label>
+            <select id="dGender" class="form-select">
+              <option value="">Select Gender</option>
+              <option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-bold">Department <span class="text-danger">*</span></label>
+            <div class="d-flex gap-2">
+              <select id="dDept" class="form-select">
+                <option value="">-- Select Department --</option>
+              </select>
+              <button type="button" class="btn btn-outline-primary" id="openDeptModalBtn">Add</button>
+            </div>
+            <div class="invalid-feedback d-block d-none" id="deptInvalid">Please select a department.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Contact No</label>
+            <input type="text" id="dContact" class="form-control" />
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
+            <input type="email" id="dEmail" class="form-control" />
+            <div class="invalid-feedback">Valid email required for new doctors.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Specialisation</label>
+            <input type="text" id="dSurgeon" class="form-control" placeholder="e.g. Interventional Cardiology" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Office No</label>
+            <input type="text" id="dOffice" class="form-control" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Experience (Years)</label>
+            <input type="number" id="dExp" class="form-control" min="0" />
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-bold">Department Head</label>
+            <div class="form-check mt-2">
+              <input type="checkbox" id="dHead" class="form-check-input" />
+              <label class="form-check-label" for="dHead">
+                Mark as Department Head
+              </label>
+            </div>
+            <!-- Warning shown in real-time when dept head already exists -->
+            <small id="deptHeadHint" class="text-muted d-none">
+              <i class="bi bi-info-circle me-1"></i>
+              Only one dept head allowed per department.
+            </small>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold">Notes</label>
+            <textarea id="dNotes" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-hms-primary" id="saveDoctorBtn">
+          <span id="saveDoctorBtnText">Save Doctor</span>
+          <span id="saveDoctorSpinner" class="spinner-border spinner-border-sm d-none ms-1"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Quick Add Department Modal ────────────────────────────────── -->
+<div class="modal fade" id="deptModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Add Department</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="newDeptName" class="form-control" placeholder="Department name" />
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-hms-primary" id="saveDeptInlineBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Doctors page: list, add, edit, delete doctors ───────────────────
+// Key rule: only ONE department head is allowed per department.
+//           Checking is done live when the user ticks "Dept Head".
+(function () {
+
+  let doctorsPage = 1;
+
+  // Helper: get or create a Bootstrap modal instance
+  function getModal(id) {
+    const el = document.getElementById(id);
+    return bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+  }
+
+  // ── Load departments into both filter select and doctor form select ──
+  async function loadDepts() {
+    try {
+      const data = await apiRequest('/admin/api/admin/departments');
+      const list = data.items || data;
+      const opts = list.map(d =>
+        '<option value="' + d.dept_Id + '">' + d.dept_Name + '</option>'
+      ).join('');
+
+      // Filter dropdown (top of page)
+      document.getElementById('deptFilter').innerHTML =
+        '<option value="">All Departments</option>' + opts;
+
+      // Department select inside the doctor form
+      document.getElementById('dDept').innerHTML =
+        '<option value="">-- Select Department --</option>' + opts;
+    } catch (err) { console.error('Load depts:', err); }
+  }
+
+  // ── Load doctors list with search and dept filter ─────────────────
+  window.loadDoctors = async function (page = 1) {
+    doctorsPage = page;
+    const search = document.getElementById('searchInput').value;
+    const dept   = document.getElementById('deptFilter').value;
+    const body   = document.getElementById('doctorsBody');
+
+    body.innerHTML = '<tr><td colspan="6" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></td></tr>';
+
+    try {
+      const data = await apiRequest(
+        '/admin/api/admin/doctors?page=' + page +
+        '&search=' + encodeURIComponent(search) +
+        '&dept='   + dept
+      );
+      if (!data.items?.length) {
+        body.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No doctors found.</td></tr>';
+        return;
+      }
+      body.innerHTML = data.items.map(d =>
+        '<tr>' +
+        '<td><strong>Dr. ' + d.FName + ' ' + d.LName + '</strong></td>' +
+        '<td>' + (d.dept_Name || '—') + '</td>' +
+        '<td>' + (d.surgeon_Type && d.surgeon_Type !== 'NaN' ? d.surgeon_Type : 'Not Specified') + '</td>' +
+        '<td>' + (d.is_dept_head ? '<span class="badge bg-success">Head</span>' : '<span class="text-muted small">—</span>') + '</td>' +
+        '<td>' + (d.contact_No || '—') + '</td>' +
+        '<td>' +
+        '<button class="btn btn-sm btn-outline-primary me-1" onclick="editDoctor(' + d.doct_Id + ')" title="Edit"><i class="bi bi-pencil"></i></button>' +
+        '<button class="btn btn-sm btn-outline-danger" onclick="deleteDoctor(' + d.doct_Id + ')" title="Delete"><i class="bi bi-trash"></i></button>' +
+        '</td></tr>'
+      ).join('');
+      renderPagination('doctorsPagination', page, data.total_pages, window.loadDoctors);
+    } catch (err) { console.error('Load doctors:', err); }
+  };
+
+  // ── Edit doctor — fetch and populate form ─────────────────────────
+  window.editDoctor = async function (id) {
+    try {
+      const d = await apiRequest('/admin/api/admin/doctors/' + id);
+      document.getElementById('doctorModalTitle').textContent = 'Edit Doctor';
+      document.getElementById('editDoctorId').value = d.doct_Id;
+      document.getElementById('dFName').value       = d.FName   || '';
+      document.getElementById('dLName').value       = d.LName   || '';
+      document.getElementById('dGender').value      = d.Gender  || '';
+      document.getElementById('dDept').value        = d.dept_Id || '';
+      document.getElementById('dContact').value     = d.contact_No  || '';
+      document.getElementById('dSurgeon').value     = d.surgeon_Type || '';
+      document.getElementById('dOffice').value      = d.office_No   || '';
+      document.getElementById('dHead').checked      = !!d.is_dept_head;
+      clearDoctorFormErrors();
+      hideDeptHeadWarning();
+      getModal('doctorModal').show();
+    } catch (err) { console.error('Edit doctor:', err); }
+  };
+
+  // ── Delete doctor ─────────────────────────────────────────────────
+  window.deleteDoctor = async function (id) {
+    if (!confirm('Delete this doctor? This cannot be undone.')) return;
+    try {
+      await apiRequest('/admin/api/admin/doctors/' + id, { method: 'DELETE' });
+      showToast('Doctor deleted successfully', 'success');
+      window.loadDoctors(doctorsPage);
+    } catch (err) {
+      console.error('Delete doctor:', err);
+      showToast('Cannot delete — doctor may have linked medical records.', 'danger');
+    }
+  };
+
+  // ── Dept head check — called when checkbox ticked or dept changes ──
+  // Checks /api/admin/doctors/check-dept-head to see if a head exists.
+  // Blocks saving with the "Dept Head" option if one already exists.
+  async function checkDeptHead() {
+    const deptId  = document.getElementById('dDept').value;
+    const isHead  = document.getElementById('dHead').checked;
+    const editId  = document.getElementById('editDoctorId').value;
+
+    if (!isHead || !deptId) {
+      hideDeptHeadWarning();
+      return true; // no conflict possible
+    }
+
+    try {
+      const url = '/admin/api/admin/doctors/check-dept-head?dept_id=' + deptId +
+                  (editId ? '&exclude_doctor_id=' + editId : '');
+      const res = await apiRequest(url);
+
+      if (res.exists) {
+        // Show inline warning inside the modal
+        document.getElementById('deptHeadWarningText').textContent =
+          'Department head already exists: ' + res.doctor_name +
+          '. A department can only have one head.';
+        document.getElementById('deptHeadWarning').classList.remove('d-none');
+        return false;
+      }
+    } catch (e) { console.error('Dept head check:', e); }
+
+    hideDeptHeadWarning();
+    return true;
+  }
+
+  function hideDeptHeadWarning() {
+    document.getElementById('deptHeadWarning').classList.add('d-none');
+  }
+
+  // Listen for dept or head-checkbox changes to trigger real-time check
+  document.getElementById('dHead').addEventListener('change', checkDeptHead);
+  document.getElementById('dDept').addEventListener('change', () => {
+    if (document.getElementById('dHead').checked) checkDeptHead();
+  });
+
+  // ── Validate doctor form fields ───────────────────────────────────
+  function validateDoctorForm(isNew) {
+    clearDoctorFormErrors();
+    let valid = true;
+    if (!document.getElementById('dFName').value.trim()) {
+      document.getElementById('dFName').classList.add('is-invalid'); valid = false;
+    }
+    if (!document.getElementById('dLName').value.trim()) {
+      document.getElementById('dLName').classList.add('is-invalid'); valid = false;
+    }
+    if (!document.getElementById('dDept').value) {
+      document.getElementById('deptInvalid').classList.remove('d-none'); valid = false;
+    }
+    if (isNew && !document.getElementById('dEmail').value.trim()) {
+      document.getElementById('dEmail').classList.add('is-invalid'); valid = false;
+    }
+    return valid;
+  }
+
+  function clearDoctorFormErrors() {
+    ['dFName','dLName','dEmail'].forEach(id =>
+      document.getElementById(id).classList.remove('is-invalid')
+    );
+    document.getElementById('deptInvalid').classList.add('d-none');
+  }
+
+  // ── Open Add Doctor modal — reset form ────────────────────────────
+  document.getElementById('addDoctorBtn').addEventListener('click', () => {
+    document.getElementById('doctorModalTitle').textContent = 'Add Doctor';
+    document.getElementById('editDoctorId').value = '';
+    ['dFName','dLName','dContact','dEmail','dSurgeon','dOffice','dExp','dNotes']
+      .forEach(id => document.getElementById(id).value = '');
+    document.getElementById('dGender').value = '';
+    document.getElementById('dDept').value   = '';
+    document.getElementById('dHead').checked = false;
+    clearDoctorFormErrors();
+    hideDeptHeadWarning();
+  });
+
+  // ── Save doctor: validate, check dept head, then submit ──────────
+  document.getElementById('saveDoctorBtn').addEventListener('click', async () => {
+
+    const id    = document.getElementById('editDoctorId').value;
+    const isNew = !id;
+
+    // Step 1: validate required fields
+    if (!validateDoctorForm(isNew)) return;
+
+    // Step 2: if marking as dept head, verify no other head exists
+    const headOk = await checkDeptHead();
+    if (!headOk) {
+      showToast('Department head already exists for this department.', 'danger');
+      return;
+    }
+
+    // Build payload
+    const payload = {
+      fname:            document.getElementById('dFName').value.trim(),
+      lname:            document.getElementById('dLName').value.trim(),
+      gender:           document.getElementById('dGender').value,
+      dept_id:          parseInt(document.getElementById('dDept').value),
+      contact_no:       document.getElementById('dContact').value.trim(),
+      email:            document.getElementById('dEmail').value.trim(),
+      surgeon_type:     document.getElementById('dSurgeon').value.trim(),
+      office_no:        document.getElementById('dOffice').value.trim(),
+      experience_years: parseInt(document.getElementById('dExp').value) || null,
+      is_dept_head:     document.getElementById('dHead').checked,
+      notes:            document.getElementById('dNotes').value.trim()
+    };
+
+    // Show spinner
+    document.getElementById('saveDoctorBtnText').textContent = 'Saving...';
+    document.getElementById('saveDoctorSpinner').classList.remove('d-none');
+    document.getElementById('saveDoctorBtn').disabled = true;
+
+    try {
+      if (id) {
+        await apiRequest('/admin/api/admin/doctors/' + id,
+          { method: 'PUT', body: JSON.stringify(payload) });
+        showToast('Doctor updated successfully');
+      } else {
+        await apiRequest('/admin/api/admin/doctors',
+          { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Doctor added — credentials sent by email', 'success');
+      }
+      getModal('doctorModal').hide();
+      window.loadDoctors(doctorsPage);
+    } catch (err) {
+      console.error('Save doctor:', err);
+      showToast('Failed to save doctor. Please check the details.', 'danger');
+    } finally {
+      document.getElementById('saveDoctorBtnText').textContent = 'Save Doctor';
+      document.getElementById('saveDoctorSpinner').classList.add('d-none');
+      document.getElementById('saveDoctorBtn').disabled = false;
+    }
+  });
+
+  // ── Quick-add department inline from doctor modal ─────────────────
+  document.getElementById('openDeptModalBtn').addEventListener('click', () => {
+    getModal('doctorModal').hide();
+    getModal('deptModal').show();
+  });
+
+  document.getElementById('saveDeptInlineBtn').addEventListener('click', async () => {
+    const name = document.getElementById('newDeptName').value.trim();
+    if (!name) { showToast('Department name is required.', 'danger'); return; }
+
+    try {
+      // Check if department name already exists to avoid duplicates
+      const check = await apiRequest('/admin/api/admin/departments/check-name?name=' + encodeURIComponent(name));
+      if (check.exists) {
+        showToast('Department already exists — select it from the list.', 'warning');
+        document.getElementById('newDeptName').value = '';
+        getModal('deptModal').hide();
+        await loadDepts();
+        getModal('doctorModal').show();
+        // Highlight the select to draw attention
+        const sel = document.getElementById('dDept');
+        sel.style.borderColor = '#f59e0b';
+        setTimeout(() => sel.style.borderColor = '', 2000);
+        return;
+      }
+
+      await apiRequest('/admin/api/admin/departments',
+        { method: 'POST', body: JSON.stringify({ dept_Name: name }) });
+      showToast('Department added', 'success');
+      document.getElementById('newDeptName').value = '';
+      getModal('deptModal').hide();
+      await loadDepts();
+
+      // Auto-select the newly added department
+      const sel = document.getElementById('dDept');
+      for (const opt of sel.options) {
+        if (opt.textContent.trim() === name) { opt.selected = true; break; }
+      }
+      getModal('doctorModal').show();
+    } catch (err) {
+      console.error('Save dept:', err);
+      showToast('Failed to add department.', 'danger');
+    }
+  });
+
+  // ── Debounced filter listeners ────────────────────────────────────
+  let ft;
+  ['searchInput','deptFilter'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      clearTimeout(ft);
+      ft = setTimeout(() => window.loadDoctors(1), 350);
+    });
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────
+  loadDepts();
+  window.loadDoctors(1);
+
+})();
+</script>
+{% endblock %}

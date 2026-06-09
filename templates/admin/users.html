@@ -1,0 +1,310 @@
+{% extends "common/base.html" %}
+{% block title %}Users & Roles{% endblock %}
+{% block page_heading %}Users &amp; Roles{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Main</span>
+<a href="/admin/dashboard" class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/admin/users" class="nav-link active"><i class="bi bi-people-fill"></i> Users &amp; Roles</a>
+<a href="/admin/doctors" class="nav-link"><i class="bi bi-person-badge-fill"></i> Doctors</a>
+<a href="/admin/departments" class="nav-link"><i class="bi bi-building"></i> Departments</a>
+<a href="/admin/patients" class="nav-link"><i class="bi bi-person-lines-fill"></i> Patients</a>
+<span class="nav-label">Operations</span>
+<a href="/admin/appointments" class="nav-link"><i class="bi bi-calendar2-check"></i> Appointments</a>
+<a href="/admin/leave-management" class="nav-link"><i class="bi bi-calendar-x"></i> Leave Management</a>
+<a href="/admin/billing" class="nav-link"><i class="bi bi-credit-card-2-front"></i> Billing</a>
+<a href="/admin/analytics" class="nav-link"><i class="bi bi-graph-up"></i> Analytics</a>
+<a href="/admin/audit-logs" class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+<!-- Info banner: Doctor/Patient not available here -->
+<div class="alert alert-info d-flex align-items-center gap-2 mb-3" role="alert">
+  <i class="bi bi-info-circle-fill fs-5"></i>
+  <div>
+    <strong>Note:</strong> Doctors are managed on the
+    <a href="/admin/doctors" class="alert-link">Doctors page</a>.
+    Patient accounts are created automatically during patient registration.
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <input type="text" id="searchInput" class="form-control form-control-sm" style="max-width:240px;"
+    placeholder="Search name or email..." />
+  <!-- Doctor and Patient excluded from role filter — managed elsewhere -->
+  <select id="roleFilter" class="form-select form-select-sm" style="max-width:160px;">
+    <option value="">All Roles</option>
+    <option>Admin</option>
+    <option>Receptionist</option>
+    <option>Nurse</option>
+    <option>Helper</option>
+    <option>Auditor</option>
+  </select>
+  <select id="statusFilter" class="form-select form-select-sm" style="max-width:140px;">
+    <option value="">All Status</option>
+    <option>Active</option>
+    <option>Inactive</option>
+  </select>
+  <button class="btn btn-sm btn-hms-primary ms-auto" id="addUserBtn"
+          data-bs-toggle="modal" data-bs-target="#userModal">
+    <i class="bi bi-plus-lg me-1"></i> Add User
+  </button>
+</div>
+
+<div class="hms-card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table hms-table mb-0">
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="usersBody">
+          <tr><td colspan="5" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-end p-3" id="usersPagination"></div>
+  </div>
+</div>
+
+<!-- Add / Edit User Modal -->
+<div class="modal fade" id="userModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" id="userModalTitle">Add User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editUserId" />
+        <div id="formError" class="alert alert-danger py-2 d-none small"></div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-bold">Full Name <span class="text-danger">*</span></label>
+            <input type="text" id="uName" class="form-control" placeholder="Full name" />
+            <div class="invalid-feedback">Full name is required.</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
+            <input type="email" id="uEmail" class="form-control" placeholder="user@hospital.org" />
+            <div class="invalid-feedback">A valid email is required.</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold">Role <span class="text-danger">*</span></label>
+            <!-- Doctor (2) and Patient (5) excluded:
+                 Doctors use /admin/doctors with a dedicated full-profile form.
+                 Patient accounts are auto-created on self-registration.    -->
+            <select id="uRole" class="form-select">
+              <option value="">-- Select Role --</option>
+              <option value="1">Admin</option>
+              <option value="3">Receptionist</option>
+              <option value="4">Nurse</option>
+              <option value="6">Helper</option>
+              <option value="7">Auditor</option>
+            </select>
+            <div class="invalid-feedback">Please select a role.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-hms-primary" id="saveUserBtn">
+          <span id="saveBtnText">Save User</span>
+          <span id="saveBtnSpinner" class="spinner-border spinner-border-sm d-none ms-1"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Users page: list, add (non-Doctor/Patient), edit, toggle, delete users ──
+// Doctor role: managed via /admin/doctors with full profile form.
+// Patient role: auto-created on self-registration; not created here.
+(function () {
+
+  let userModal;
+  let usersPage     = 1;
+  let editingUserId = null;
+
+  // Initialise Bootstrap modal instance
+  userModal = new bootstrap.Modal(document.getElementById('userModal'));
+
+  // Reset form state when modal is dismissed
+  document.getElementById('userModal').addEventListener('hidden.bs.modal', () => {
+    clearErrors();
+    editingUserId = null;
+    document.getElementById('editUserId').value = '';
+    document.getElementById('uName').value      = '';
+    document.getElementById('uEmail').value     = '';
+    document.getElementById('uRole').value      = '';
+  });
+
+  // ── Load users list ──────────────────────────────────────────────
+  async function loadUsers(page = 1) {
+    usersPage = page;
+    const search = document.getElementById('searchInput').value;
+    const role   = document.getElementById('roleFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    const body   = document.getElementById('usersBody');
+
+    body.innerHTML = '<tr><td colspan="5" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></td></tr>';
+
+    try {
+      const data = await apiRequest(
+        '/admin/api/admin/users?page=' + page +
+        '&search=' + encodeURIComponent(search) +
+        '&role='   + encodeURIComponent(role)   +
+        '&status=' + encodeURIComponent(status)
+      );
+      if (!data.items?.length) {
+        body.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">No users found.</td></tr>';
+        return;
+      }
+      body.innerHTML = data.items.map(u =>
+        '<tr>' +
+        '<td><strong>' + u.Name + '</strong></td>' +
+        '<td>' + u.Email + '</td>' +
+        '<td><span class="badge bg-secondary">' + (u.role_name || '—') + '</span></td>' +
+        '<td>' + statusBadge(u.is_active ? 'Active' : 'Inactive') + '</td>' +
+        '<td>' +
+        '<button class="btn btn-sm btn-outline-primary me-1" onclick="editUser(' + u.User_ID + ')" title="Edit"><i class="bi bi-pencil"></i></button>' +
+        '<button class="btn btn-sm ' + (u.is_active ? 'btn-outline-warning' : 'btn-outline-success') + '" onclick="toggleUser(' + u.User_ID + ',' + u.is_active + ')" title="' + (u.is_active ? 'Deactivate' : 'Activate') + '"><i class="bi bi-' + (u.is_active ? 'slash-circle' : 'check-circle') + '"></i></button>' +
+        '<button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteUser(' + u.User_ID + ')" title="Delete"><i class="bi bi-trash"></i></button>' +
+        '</td></tr>'
+      ).join('');
+      renderPagination('usersPagination', page, data.total_pages, loadUsers);
+    } catch (err) { console.error('Load users:', err); }
+  }
+
+  // ── Form validation: name, email, role all required ──────────────
+  function validateForm() {
+    clearErrors();
+    let valid = true;
+    const name  = document.getElementById('uName').value.trim();
+    const email = document.getElementById('uEmail').value.trim();
+    const role  = document.getElementById('uRole').value;
+    if (!name)  { markInvalid('uName');  valid = false; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { markInvalid('uEmail'); valid = false; }
+    if (!role)  { markInvalid('uRole');  valid = false; }
+    return valid;
+  }
+
+  function markInvalid(id) { document.getElementById(id).classList.add('is-invalid'); }
+
+  function clearErrors() {
+    ['uName','uEmail','uRole'].forEach(id =>
+      document.getElementById(id).classList.remove('is-invalid')
+    );
+    document.getElementById('formError').classList.add('d-none');
+  }
+
+  // ── Edit user ────────────────────────────────────────────────────
+  window.editUser = async function (id) {
+    try {
+      const u = await apiRequest('/admin/api/admin/users/' + id);
+      document.getElementById('userModalTitle').textContent = 'Edit User';
+      document.getElementById('editUserId').value = u.User_ID;
+      document.getElementById('uName').value      = u.Name;
+      document.getElementById('uEmail').value     = u.Email;
+      document.getElementById('uRole').value      = u.Role_ID;
+      editingUserId = id;
+      userModal.show();
+    } catch (err) { console.error('Edit user:', err); }
+  };
+
+  // ── Toggle active/inactive ───────────────────────────────────────
+  window.toggleUser = async function (id, isActive) {
+    if (!confirm((isActive ? 'Deactivate' : 'Activate') + ' this user?')) return;
+    try {
+      await apiRequest('/admin/api/admin/users/' + id + '/toggle', { method: 'POST' });
+      showToast(isActive ? 'User deactivated' : 'User activated', isActive ? 'warning' : 'success');
+      loadUsers(usersPage);
+    } catch (err) { console.error(err); }
+  };
+
+  // ── Delete user (also unlinks Nurse/Helper/Patient records safely) ─
+  window.deleteUser = async function (id) {
+    if (!confirm('Permanently delete this user? This cannot be undone.')) return;
+    try {
+      await apiRequest('/admin/api/admin/users/' + id, { method: 'DELETE' });
+      showToast('User deleted', 'success');
+      loadUsers(usersPage);
+    } catch (err) {
+      console.error('Delete user:', err);
+      showToast('Delete failed. User may have linked records.', 'danger');
+    }
+  };
+
+  // ── Open Add modal — reset form ──────────────────────────────────
+  document.getElementById('addUserBtn').addEventListener('click', () => {
+    document.getElementById('userModalTitle').textContent = 'Add User';
+    document.getElementById('editUserId').value = '';
+    document.getElementById('uName').value      = '';
+    document.getElementById('uEmail').value     = '';
+    document.getElementById('uRole').value      = '';
+    clearErrors();
+    editingUserId = null;
+  });
+
+  // ── Save user: validate then POST (create) or PUT (edit) ─────────
+  document.getElementById('saveUserBtn').addEventListener('click', async () => {
+
+    // Validate required fields before sending to server
+    if (!validateForm()) return;
+
+    const id      = document.getElementById('editUserId').value;
+    const payload = {
+      name    : document.getElementById('uName').value.trim(),
+      email   : document.getElementById('uEmail').value.trim(),
+      role_id : parseInt(document.getElementById('uRole').value),
+    };
+
+    // Show saving spinner
+    document.getElementById('saveBtnText').textContent = 'Saving...';
+    document.getElementById('saveBtnSpinner').classList.remove('d-none');
+    document.getElementById('saveUserBtn').disabled = true;
+
+    try {
+      if (id) {
+        await apiRequest('/admin/api/admin/users/' + id,
+          { method: 'PUT', body: JSON.stringify(payload) });
+        showToast('User updated successfully');
+      } else {
+        await apiRequest('/admin/api/admin/users',
+          { method: 'POST', body: JSON.stringify(payload) });
+        showToast('User created — login credentials sent by email', 'success');
+      }
+      userModal.hide();
+      loadUsers(usersPage);
+    } catch (err) {
+      console.error('Save user:', err);
+      document.getElementById('formError').textContent = 'Failed to save user. Please check the details and try again.';
+      document.getElementById('formError').classList.remove('d-none');
+    } finally {
+      document.getElementById('saveBtnText').textContent = 'Save User';
+      document.getElementById('saveBtnSpinner').classList.add('d-none');
+      document.getElementById('saveUserBtn').disabled = false;
+    }
+  });
+
+  // ── Debounced filter change listeners ────────────────────────────
+  let filterTimer;
+  ['searchInput','roleFilter','statusFilter'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => loadUsers(1), 350);
+    });
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────
+  loadUsers(1);
+
+})();
+</script>
+{% endblock %}

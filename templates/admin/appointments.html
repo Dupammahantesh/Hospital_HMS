@@ -1,0 +1,185 @@
+{% extends "common/base.html" %}
+{% block title %}Appointments{% endblock %}
+{% block page_heading %}All Appointments{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Main</span>
+<a href="/admin/dashboard" class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/admin/users" class="nav-link"><i class="bi bi-people-fill"></i> Users & Roles</a>
+<a href="/admin/doctors" class="nav-link"><i class="bi bi-person-badge-fill"></i> Doctors</a>
+<a href="/admin/departments" class="nav-link"><i class="bi bi-building"></i> Departments</a>
+<a href="/admin/patients" class="nav-link"><i class="bi bi-person-lines-fill"></i> Patients</a>
+<span class="nav-label">Operations</span>
+<a href="/admin/appointments" class="nav-link active"><i class="bi bi-calendar2-check"></i> Appointments</a>
+<a href="/admin/leave-management" class="nav-link"><i class="bi bi-calendar-x"></i> Leave Management</a>
+<a href="/admin/billing" class="nav-link"><i class="bi bi-credit-card-2-front"></i> Billing</a>
+<a href="/admin/analytics" class="nav-link"><i class="bi bi-graph-up"></i> Analytics</a>
+<a href="/admin/audit-logs" class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+<div class="filter-bar flex-wrap gap-2">
+  <input type="date" id="dateFrom" class="form-control form-control-sm" style="max-width:150px;" title="From date"/>
+  <input type="date" id="dateTo"   class="form-control form-control-sm" style="max-width:150px;" title="To date"/>
+  <select id="deptFilter" class="form-select form-select-sm" style="max-width:180px;">
+    <option value="">All Departments</option>
+  </select>
+  <select id="statusFilter" class="form-select form-select-sm" style="max-width:160px;">
+    <option value="">All Statuses</option>
+    <option>Scheduled</option><option>Checked-In</option>
+    <option>In-Progress</option><option>Completed</option><option>Cancelled</option>
+  </select>
+  <button class="btn btn-sm btn-hms-primary" id="applyFilters">Apply</button>
+</div>
+
+<div class="hms-card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table hms-table mb-0">
+        <thead><tr>
+          <th>Patient</th><th>Doctor</th><th>Dept</th>
+          <th>Date</th><th>Status</th><th>Action</th>
+        </tr></thead>
+        <tbody id="apptsBody">
+          <tr><td colspan="7" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-end p-3" id="apptsPagination"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function(){
+
+let aPage = 1;
+
+/* ───────── Load Departments ───────── */
+async function loadDepts() {
+
+  try {
+
+    const data = await apiRequest(
+      '/admin/api/admin/departments'
+    );
+
+    document.getElementById('deptFilter').innerHTML +=
+      data.map(d =>
+        `<option value="${d.dept_Id}">
+           ${d.dept_Name}
+         </option>`
+      ).join('');
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* ───────── Load Appointments ───────── */
+async function loadAppts(page = 1) {
+
+  aPage = page;
+
+  const from   = document.getElementById('dateFrom').value;
+  const to     = document.getElementById('dateTo').value;
+  const dept   = document.getElementById('deptFilter').value;
+  const status = document.getElementById('statusFilter').value;
+
+  const body = document.getElementById('apptsBody');
+
+  body.innerHTML = `
+    <tr>
+      <td colspan="7" class="text-center py-3">
+        <div class="spinner-border spinner-border-sm text-primary"></div>
+      </td>
+    </tr>`;
+
+  try {
+
+    const data = await apiRequest(
+      `/admin/api/admin/appointments?page=${page}&date_from=${from}&date_to=${to}&dept=${dept}&status=${encodeURIComponent(status)}`
+    );
+
+    if (!data.items?.length) {
+
+      body.innerHTML = `
+        <tr>
+          <td colspan="7" class="text-center py-4 text-muted">
+            No appointments found.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    body.innerHTML = data.items.map(a => `
+      <tr>
+        <td>${a.patient_name}</td>
+        <td>${a.doctor_name}</td>
+        <td>${a.dept_name || '—'}</td>
+        <td>${a.appointment_date}</td>
+
+        <td>
+          ${statusBadge(a.appointment_status)}
+        </td>
+
+        <td>
+          ${
+            a.appointment_status !== 'Completed' &&
+            a.appointment_status !== 'Cancelled'
+            ?
+            `<button class="btn btn-sm btn-outline-danger"
+                onclick="cancelAppt(${a.appointment_Id})">
+                <i class="bi bi-x-circle"></i> Cancel
+             </button>`
+            : '—'
+          }
+        </td>
+      </tr>
+    `).join('');
+
+    renderPagination(
+      'apptsPagination',
+      page,
+      data.total_pages,
+      loadAppts
+    );
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* ───────── Cancel Appointment ───────── */
+window.cancelAppt = async function(id) {
+
+  if (!confirm('Cancel this appointment?')) return;
+
+  try {
+
+    await apiRequest(
+      `/admin/api/admin/appointments/${id}/cancel`,
+      { method:'POST' }
+    );
+
+    showToast('Appointment cancelled','warning');
+
+    loadAppts(aPage);
+
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+/* ───────── Apply Filters ───────── */
+document.getElementById('applyFilters')
+.addEventListener('click', () => loadAppts(1));
+
+loadDepts();
+loadAppts(1);
+
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+<!-- ══════════════════════════════════════════════════════ PAYMENTS ═══ -->
+<div class="ac-page" id="page-payments">
+
+  <!-- Filter Bar -->
+  <div class="ac-filter">
+    <label>Date Range</label>
+    <input type="date" id="pay-from">
+    <input type="date" id="pay-to">
+    <select id="pay-method-filter">
+      <option value="">All Methods</option>
+      <option>Cash</option>
+      <option>Card</option>
+      <option>UPI</option>
+      <option>Insurance</option>
+    </select>
+    <select id="pay-status-filter">
+      <option value="">All Statuses</option>
+      <option>Completed</option>
+      <option>Pending</option>
+      <option>Failed</option>
+      <option>Refunded</option>
+    </select>
+    <button class="btn btn-hms-primary btn-sm" onclick="loadPaymentTable(1)">Apply</button>
+    <button class="btn btn-hms-outline btn-sm" onclick="clearPayFilter()">Clear</button>
+    <span class="ac-flag-count" id="payment-flag-count"></span>
+  </div>
+
+  <!-- Legend for Flags -->
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:11px;color:#5eada2;align-items:center;">
+    <strong style="color:#134e4a">Flags:</strong>
+    <span><span class="sb sb-amber" style="font-size:9px">No bill ref</span> — Payment has no linked bill</span>
+    <span><span class="sb sb-amber" style="font-size:9px">Not completed</span> — Status is not Completed</span>
+    <span><span class="sb sb-red" style="font-size:9px">Duplicate TXN</span> — Same transaction ID used twice</span>
+    <span><span class="sb sb-green" style="font-size:9px">OK</span> — No issues found</span>
+  </div>
+
+  <!-- Payment Table -->
+  <div class="ac-card">
+    <div class="ac-card-header">
+      <i class="bi bi-credit-card-2-front" style="color:#0d9488"></i>
+      <span class="ac-card-title">Payment Verification</span>
+      <span class="ac-card-sub" id="payment-count">— records</span>
+    </div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr>
+              <th>Pay ID</th>
+              <th>Bill ID</th>
+              <th>Amount</th>
+              <th>Method</th>
+              <th>Transaction ID</th>
+              <th>Status</th>
+              <th>Paid At</th>
+              <th>Audit Flag</th>
+            </tr>
+          </thead>
+          <tbody id="payment-body">
+            <tr><td colspan="8" class="text-center py-4" style="color:#5eada2">
+              <div class="spinner-border spinner-border-sm" style="color:#0d9488"></div> Loading…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ac-pagination" id="payment-pagination"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function clearPayFilter() {
+  ['pay-from','pay-to','pay-method-filter','pay-status-filter'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  loadPaymentTable(1);
+}
+</script>

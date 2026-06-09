@@ -1,0 +1,767 @@
+{% extends "common/base.html" %}
+{% block title %}Generate Bill{% endblock %}
+{% block page_heading %}Generate Bill{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Reception</span>
+<a href="/receptionist/dashboard"        class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/receptionist/register-patient" class="nav-link"><i class="bi bi-person-plus-fill"></i> Register Patient</a>
+<a href="/receptionist/book-appointment" class="nav-link"><i class="bi bi-calendar-plus"></i> Book Appointment</a>
+<a href="/receptionist/check-in"         class="nav-link"><i class="bi bi-check2-circle"></i> Check-In</a>
+<a href="/receptionist/generate-bill"    class="nav-link active"><i class="bi bi-receipt"></i> Generate Bill</a>
+<a href="/receptionist/record-payment"   class="nav-link"><i class="bi bi-cash-coin"></i> Record Payment</a>
+<a href="/receptionist/billing"          class="nav-link"><i class="bi bi-file-earmark-medical"></i> Treatment Bills</a>
+<span class="nav-label">Logs</span>
+<a href="/receptionist/audit-logs"       class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Patient live search dropdown */
+  .patient-search-wrap { position: relative; }
+  .patient-results {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 1050;
+    background: #fff; border: 1px solid #d1d5db; border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 260px;
+    overflow-y: auto; display: none;
+  }
+  .patient-results.show { display: block; }
+  .patient-result-item {
+    padding: .6rem 1rem; cursor: pointer;
+    border-bottom: 1px solid #f3f4f6; font-size: .88rem;
+  }
+  .patient-result-item:hover { background: #eff6ff; }
+  .pid-code { font-size:.75rem; color:#6b7280; font-family:monospace; }
+
+  /* Bill line items */
+  .line-item-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 8px; margin-bottom: 8px;
+    align-items: center;
+  }
+
+  /* Patient info panel */
+  #patientInfoPanel {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
+    padding: 1rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- ══ LEFT: Bill Form ══════════════════════════════════════════ -->
+  <div class="col-lg-7">
+    <div class="hms-card">
+      <div class="card-header">
+        <i class="bi bi-receipt text-primary"></i>
+        <h6>Bill Details</h6>
+      </div>
+      <div class="card-body p-4">
+
+        <div id="formError" class="alert alert-danger py-2 d-none small mb-3"></div>
+
+        <!-- STEP 1: Find Patient — live search OR OPID lookup -->
+        <div class="mb-3">
+          <label class="fw-bold form-label">
+            Step 1 — Find Patient
+            <span class="text-danger">*</span>
+          </label>
+
+          <!-- OPID quick-load -->
+          <div class="d-flex gap-2 mb-2">
+            <input type="number" id="opidInput" class="form-control form-control-sm"
+                   placeholder="Enter OPID (e.g. 1001) to auto-fill" style="max-width:220px;" />
+            <button class="btn btn-sm btn-outline-primary" id="loadOpidBtn">
+              <i class="bi bi-search me-1"></i>Load by OPID
+            </button>
+          </div>
+          <div class="text-muted small mb-2">— or search by name —</div>
+
+          <!-- Patient live search -->
+          <div class="patient-search-wrap">
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-search"></i></span>
+              <input type="text" id="patientSearch" class="form-control"
+                     placeholder="Search patients by name or phone…" autocomplete="off" />
+              <button class="btn btn-outline-secondary" type="button" id="clearPatientBtn"
+                      style="display:none;" title="Clear">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+            <div id="patientResults" class="patient-results"></div>
+          </div>
+          <input type="hidden" id="selPatientId" />
+        </div>
+
+        <!-- Patient Info Panel — auto-filled after patient selected -->
+        <div id="patientInfoPanel" class="mb-3 d-none">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="fw-bold" id="infoPatientName">—</div>
+            <span class="badge bg-secondary" id="infoPid">—</span>
+            <span class="badge bg-light text-dark border" id="infoBlood">—</span>
+          </div>
+          <div class="text-muted small" id="infoPhone">—</div>
+        </div>
+
+        <!-- STEP 2: Select Appointment -->
+        <div class="mb-3">
+          <label class="fw-bold form-label">
+            Step 2 — Select Appointment (OPID)
+            <span class="text-danger">*</span>
+          </label>
+          <select id="selAppointment" class="form-select" disabled>
+            <option value="">Find patient first</option>
+          </select>
+          <div class="form-text">
+            <i class="bi bi-info-circle me-1 text-success"></i>
+            Only <strong>Completed</strong> appointments shown — patient must be examined by doctor first
+          </div>
+        </div>
+
+        <!-- STEP 3: Treatments & Charges -->
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="fw-bold form-label mb-0">
+              Step 3 — Treatments &amp; Charges
+            </label>
+            <button class="btn btn-outline-primary btn-sm" id="addLineBtn">
+              <i class="bi bi-plus me-1"></i>Add Item
+            </button>
+          </div>
+          <div id="lineItems"></div>
+
+          <!-- Quick-add medicine / custom charge -->
+          <div class="mt-3 p-3 bg-light rounded">
+            <label class="fw-bold small text-muted text-uppercase">
+              <i class="bi bi-capsule me-1"></i>Quick Add (Medicine / Custom Charge)
+            </label>
+            <div class="d-flex gap-2 mt-2">
+              <input type="text"   id="medicineName" class="form-control form-control-sm"
+                     placeholder="Name (e.g. Paracetamol)" />
+              <input type="number" id="medicineCost" class="form-control form-control-sm"
+                     placeholder="₹ Cost" style="max-width:120px;" />
+              <button class="btn btn-sm btn-dark" id="quickAddBtn">Add</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="mb-3">
+          <label class="fw-bold form-label">Internal Notes</label>
+          <textarea id="billNotes" class="form-control" rows="2"
+                    placeholder="Prescription, remarks..."></textarea>
+        </div>
+
+        <!-- Generate Bill Button -->
+        <button id="generateBillBtn" class="btn btn-hms-primary w-100">
+          <span id="genSpinner" class="spinner-border spinner-border-sm me-2 d-none"></span>
+          <i class="bi bi-receipt-cutoff me-1"></i>Generate Bill
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT: Live Summary + Payment ════════════════════════════ -->
+  <div class="col-lg-5">
+    <div class="hms-card mb-3">
+      <div class="card-header">
+        <i class="bi bi-card-checklist text-success"></i>
+        <h6>Live Summary</h6>
+      </div>
+      <div class="card-body">
+        <div id="billPreview" class="text-muted small py-2">
+          No items added yet…
+        </div>
+        <div id="billTotalRow" class="d-none border-top pt-2 mt-2">
+          <div class="d-flex justify-content-between fw-bold">
+            <span>Total</span>
+            <span id="billTotal">₹0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment section — enabled after bill is generated -->
+    <div class="hms-card" id="paymentSection" style="opacity:.5;pointer-events:none;">
+      <div class="card-header">
+        <i class="bi bi-cash-coin text-warning"></i>
+        <h6>Collect Payment</h6>
+      </div>
+      <div class="card-body">
+
+        <!-- Method selector buttons -->
+        <div class="mb-3">
+          <label class="fw-bold form-label form-label-sm">Payment Method</label>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill method-btn" data-method="cash">
+              <i class="bi bi-cash me-1"></i>Cash
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill method-btn" data-method="card">
+              <i class="bi bi-credit-card me-1"></i>Card
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill method-btn" data-method="upi">
+              <i class="bi bi-qr-code me-1"></i>UPI
+            </button>
+          </div>
+          <input type="hidden" id="paymentMethod" value="" />
+        </div>
+
+        <!-- ✨ UPI Special Section -->
+        <div id="upiSpecialSection" class="d-none mb-3">
+          <div class="text-center p-3 rounded-3" style="background:linear-gradient(135deg,#e8f5e9,#f0fff0);border:2px dashed #43a047;">
+            <div class="mb-2">
+              <span class="badge px-3 py-2 rounded-pill" style="background:#128c7e;font-size:.82rem;letter-spacing:.4px;">
+                <i class="bi bi-qr-code me-1"></i> SCAN &amp; PAY — UPI
+              </span>
+            </div>
+            <canvas id="upiQRCanvas" width="170" height="170" class="d-block mx-auto rounded-2 shadow"></canvas>
+            <div class="mt-2 fw-bold" style="font-family:monospace;font-size:.95rem;color:#128c7e;">9381708779@ybl</div>
+            <div class="text-muted" style="font-size:.75rem;">Indira Hospital — UPI ID</div>
+            <div class="d-flex justify-content-center gap-1 mt-2 flex-wrap">
+              <span class="badge bg-white border text-dark px-2" style="font-size:.7rem;">🟢 GPay</span>
+              <span class="badge bg-white border text-dark px-2" style="font-size:.7rem;">🟣 PhonePe</span>
+              <span class="badge bg-white border text-dark px-2" style="font-size:.7rem;">🔵 Paytm</span>
+              <span class="badge bg-white border text-dark px-2" style="font-size:.7rem;">🟠 BHIM</span>
+            </div>
+          </div>
+          <div class="mt-2">
+            <div class="alert alert-info py-1 px-2 mb-0" style="font-size:.8rem">
+              <i class="bi bi-shield-check me-1"></i>Transaction ID will be <strong>auto-generated</strong> uniquely by the system.
+            </div>
+          </div>
+        </div>
+
+        <!-- Card TXN section -->
+        <div id="cardTxnSection" class="d-none mb-3">
+          <div class="alert alert-info py-1 px-2 mb-0" style="font-size:.8rem">
+            <i class="bi bi-shield-check me-1"></i>Transaction ID will be <strong>auto-generated</strong> uniquely by the system.
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="fw-bold form-label form-label-sm">Date</label>
+          <input type="date" id="paymentDate" class="form-control form-control-sm" />
+        </div>
+        <div class="mb-3">
+          <label class="fw-bold form-label form-label-sm">Amount</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text">₹</span>
+            <input type="number" id="payAmount" class="form-control" readonly />
+          </div>
+        </div>
+        <button id="payBtn" class="btn btn-success w-100" disabled>
+          <span id="paySpinner" class="spinner-border spinner-border-sm me-2 d-none"></span>
+          <i class="bi bi-check2-circle me-1"></i>Confirm Payment
+        </button>
+        <div id="paySuccessMsg" class="alert alert-success mt-2 d-none small py-2">
+          <i class="bi bi-check-circle-fill me-1"></i> Payment recorded successfully!
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  Generate Bill Page
+//
+//  FLOW:
+//    1. Search patient by name OR enter OPID
+//    2. Patient info auto-fills (name, phone, blood group)
+//    3. Appointment dropdown auto-populates with their completed appts
+//    4. Add treatment line items (from catalogue) or quick-add medicines
+//    5. Generate Bill → backend creates bill record
+//    6. Payment section unlocks → collect Cash or UPI
+//
+//  KEY RULES:
+//    - No patient pre-selected; must search
+//    - Appointment dropdown shows only Completed / Checked-In
+//    - OPID load auto-fills both patient AND appointment
+//    - Treatment cost auto-fills from catalogue when selected
+// ══════════════════════════════════════════════════════════════════
+
+let treatmentList    = [];
+let generatedBillId  = null;
+let searchTimer      = null;
+
+// ── Patient live search ───────────────────────────────────────────
+const patientSearchInput = document.getElementById('patientSearch');
+const patientResults     = document.getElementById('patientResults');
+const selPatientId       = document.getElementById('selPatientId');
+const clearPatientBtn    = document.getElementById('clearPatientBtn');
+
+patientSearchInput.addEventListener('input', function() {
+  clearTimeout(searchTimer);
+  const query = this.value.trim();
+
+  // Reset when user re-types
+  selPatientId.value = '';
+  clearPatientBtn.style.display = 'none';
+  hidePatientInfo();
+
+  if (query.length < 2) {
+    patientResults.classList.remove('show');
+    return;
+  }
+  searchTimer = setTimeout(() => searchPatients(query), 350);
+});
+
+async function searchPatients(query) {
+  patientResults.innerHTML = '<div class="patient-result-item text-muted">Searching...</div>';
+  patientResults.classList.add('show');
+  try {
+    const data = await apiRequest('/receptionist/api/patients-list?billing_only=false&search=' + encodeURIComponent(query));
+    if (!data.length) {
+      patientResults.innerHTML = '<div class="patient-result-item text-muted">No patients found.</div>';
+      return;
+    }
+    patientResults.innerHTML = data.map(p =>
+      '<div class="patient-result-item" data-id="' + p.patient_Id + '">' +
+      '<strong>' + p.FName + ' ' + p.LName + '</strong>' +
+      (p.contact_No ? ' &nbsp;<span class="pid-code">' + p.contact_No + '</span>' : '') +
+      (p.blood_group ? ' &nbsp;<span class="badge bg-light text-dark border">' + p.blood_group + '</span>' : '') +
+      '<span class="pid-code float-end">PT-' + String(p.patient_Id).padStart(4,'0') + '</span>' +
+      '</div>'
+    ).join('');
+
+    patientResults.querySelectorAll('.patient-result-item[data-id]').forEach(item => {
+      item.addEventListener('click', () => loadPatientDetail(item.dataset.id));
+    });
+  } catch(e) { console.error('Search error:', e); }
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', e => {
+  if (!e.target.closest('.patient-search-wrap'))
+    patientResults.classList.remove('show');
+});
+
+// Clear patient selection
+clearPatientBtn.addEventListener('click', () => {
+  selPatientId.value = '';
+  patientSearchInput.value = '';
+  patientResults.classList.remove('show');
+  clearPatientBtn.style.display = 'none';
+  hidePatientInfo();
+  resetAppointmentDropdown();
+});
+
+// ── Load patient detail (fills info panel + appointment dropdown) ──
+async function loadPatientDetail(pid) {
+  patientResults.classList.remove('show');
+  try {
+    const p = await apiRequest('/receptionist/api/patient-detail/' + pid);
+
+    selPatientId.value            = p.patient_Id;
+    patientSearchInput.value      = p.name;
+    clearPatientBtn.style.display = '';
+
+    // Fill info panel
+    document.getElementById('infoPatientName').textContent = p.name;
+    document.getElementById('infoPid').textContent         = 'PT-' + String(p.patient_Id).padStart(4,'0');
+    document.getElementById('infoBlood').textContent       = p.blood_group || 'Blood: ?';
+    document.getElementById('infoPhone').textContent       = p.contact_No  || 'No contact on record';
+    document.getElementById('patientInfoPanel').classList.remove('d-none');
+
+    // Populate appointment dropdown
+    const sel = document.getElementById('selAppointment');
+    if (!p.appointments?.length) {
+      sel.innerHTML = '<option value="">⚠ No completed appointments for PT-' + String(p.patient_Id).padStart(4,'0') + ' — doctor must finish treatment first</option>';
+      sel.disabled  = true;
+      showToast('Patient PT-' + String(p.patient_Id).padStart(4,'0') + ' (' + p.name + ') has no Completed appointments yet. Bill can only be generated after the doctor marks treatment complete.', 'warning');
+    } else {
+      sel.innerHTML = '<option value="">-- Select Appointment --</option>' +
+        p.appointments.map(a =>
+          '<option value="' + a.appointment_Id + '">' + a.label + '</option>'
+        ).join('');
+      sel.disabled = false;
+      // Auto-select if only one appointment
+      if (p.appointments.length === 1) {
+        sel.value = p.appointments[0].appointment_Id;
+      }
+    }
+  } catch(e) { console.error('Patient detail:', e); }
+}
+
+function hidePatientInfo() {
+  document.getElementById('patientInfoPanel').classList.add('d-none');
+}
+
+function resetAppointmentDropdown() {
+  const sel    = document.getElementById('selAppointment');
+  sel.innerHTML = '<option value="">Find patient first</option>';
+  sel.disabled  = true;
+}
+
+// ── OPID quick-load ───────────────────────────────────────────────
+// Entering an OPID auto-fills patient AND locks appointment dropdown
+document.getElementById('loadOpidBtn').addEventListener('click', async () => {
+  const opid = document.getElementById('opidInput').value.trim();
+  if (!opid) {
+    showToast('Enter an OPID number', 'warning');
+    return;
+  }
+  try {
+    const res = await apiRequest('/receptionist/api/get-appointment/' + opid);
+
+    // Auto-fill patient
+    await loadPatientDetail(res.patient_Id);
+
+    // Lock to this specific appointment
+    const sel = document.getElementById('selAppointment');
+    sel.innerHTML = '<option value="' + res.appointment_Id + '">APT-' +
+      String(res.appointment_Id).padStart(4,'0') + ' (loaded by OPID)</option>';
+    sel.value    = res.appointment_Id;
+    sel.disabled = true;
+
+    showToast('OPID loaded — patient and appointment filled', 'success');
+  } catch(e) {
+    showToast('OPID not found or no appointment found', 'danger');
+  }
+});
+
+// ── Treatments catalogue ──────────────────────────────────────────
+async function loadTreatments() {
+  try {
+    const data = await apiRequest('/receptionist/api/all-treatments');
+    treatmentList = Array.isArray(data) ? data : [];
+    console.log('[Treatments] Loaded', treatmentList.length, 'items');
+  } catch(e) {
+    console.error('Load treatments failed:', e);
+    treatmentList = [];
+  }
+}
+
+// ── Add treatment line item ───────────────────────────────────────
+function addLineItem() {
+  if (!treatmentList.length) {
+    showToast('Treatments not loaded yet — please wait', 'warning');
+    return;
+  }
+  const rowId = Date.now();
+  const row   = document.createElement('div');
+  row.className    = 'line-item-row';
+  row.dataset.id   = rowId;
+
+  const opts = '<option value="">-- Select Treatment --</option>' +
+    treatmentList.map(t =>
+      '<option value="' + t.treatment_id + '" data-cost="' + t.cost + '">' +
+      t.name + ' — ₹' + t.cost + '</option>'
+    ).join('');
+
+  row.innerHTML =
+    '<select class="form-select form-select-sm item-select">' + opts + '</select>' +
+    '<div class="input-group input-group-sm">' +
+    '<span class="input-group-text">₹</span>' +
+    '<input type="number" class="form-control cost-input" readonly placeholder="0" />' +
+    '</div>' +
+    '<button class="btn btn-sm btn-outline-danger" onclick="removeLine(' + rowId + ')">' +
+    '<i class="bi bi-trash"></i></button>';
+
+  document.getElementById('lineItems').appendChild(row);
+
+  // Auto-fill cost when treatment selected
+  row.querySelector('.item-select').addEventListener('change', function() {
+    const opt  = this.selectedOptions[0];
+    const cost = opt ? (opt.dataset.cost || '') : '';
+    row.querySelector('.cost-input').value = cost;
+    updatePreview();
+  });
+
+  updatePreview();
+}
+
+// ── Quick-add medicine / custom charge ───────────────────────────
+function addMedicine() {
+  const name = document.getElementById('medicineName').value.trim();
+  const cost = document.getElementById('medicineCost').value.trim();
+  if (!name || !cost) { showToast('Enter medicine name and cost', 'warning'); return; }
+
+  const rowId = Date.now();
+  const row   = document.createElement('div');
+  row.className  = 'line-item-row';
+  row.dataset.id = rowId;
+
+  row.innerHTML =
+    '<input type="text"   class="form-control form-control-sm item-name" value="' + name + '" readonly />' +
+    '<div class="input-group input-group-sm">' +
+    '<span class="input-group-text">₹</span>' +
+    '<input type="number" class="form-control cost-input" value="' + cost + '" readonly />' +
+    '</div>' +
+    '<button class="btn btn-sm btn-outline-danger" onclick="removeLine(' + rowId + ')">' +
+    '<i class="bi bi-trash"></i></button>';
+
+  document.getElementById('lineItems').appendChild(row);
+  document.getElementById('medicineName').value = '';
+  document.getElementById('medicineCost').value = '';
+  updatePreview();
+}
+
+// ── Remove line item ──────────────────────────────────────────────
+window.removeLine = function(id) {
+  document.querySelector('[data-id="' + id + '"]')?.remove();
+  updatePreview();
+};
+
+// ── Live bill preview ─────────────────────────────────────────────
+function updatePreview() {
+  const rows = document.querySelectorAll('.line-item-row');
+  if (!rows.length) {
+    document.getElementById('billPreview').innerHTML = '<span class="text-muted">No items added yet…</span>';
+    document.getElementById('billTotalRow').classList.add('d-none');
+    document.getElementById('payAmount').value = 0;
+    return;
+  }
+
+  let total = 0;
+  let html  = '';
+
+  rows.forEach(r => {
+    let name = '';
+    if (r.querySelector('.item-select')) {
+      name = r.querySelector('.item-select').selectedOptions[0]?.text || '';
+      if (name.includes('--')) name = '';
+    } else if (r.querySelector('.item-name')) {
+      name = r.querySelector('.item-name').value;
+    }
+    const cost = parseFloat(r.querySelector('.cost-input').value) || 0;
+    total += cost;
+    if (name) {
+      html += '<div class="d-flex justify-content-between mb-1">' +
+        '<span class="text-truncate me-2">' + name + '</span>' +
+        '<span class="fw-semibold">₹' + cost.toFixed(2) + '</span></div>';
+    }
+  });
+
+  document.getElementById('billPreview').innerHTML = html || '<span class="text-muted">Add items above</span>';
+  document.getElementById('billTotalRow').classList.remove('d-none');
+  document.getElementById('billTotal').textContent   = '₹' + total.toFixed(2);
+  document.getElementById('payAmount').value = total.toFixed(2);
+}
+
+// ── Generate bill ─────────────────────────────────────────────────
+document.getElementById('generateBillBtn').addEventListener('click', async () => {
+  const patientId = selPatientId.value;
+  const apptId    = document.getElementById('selAppointment').value;
+  const errBox    = document.getElementById('formError');
+
+  if (!patientId) {
+    errBox.textContent = 'Please search and select a patient first.';
+    errBox.classList.remove('d-none'); return;
+  }
+  if (!apptId) {
+    errBox.textContent = 'Please select an appointment (OPID).';
+    errBox.classList.remove('d-none'); return;
+  }
+  errBox.classList.add('d-none');
+
+  // Collect items
+  const items = [...document.querySelectorAll('.line-item-row')].map(r => {
+    if (r.querySelector('.item-select')) {
+      const tid = r.querySelector('.item-select').value;
+      if (!tid) return null;
+      return {
+        treatment_id: parseInt(tid),
+        name: r.querySelector('.item-select').selectedOptions[0]?.text || '',
+        cost: parseFloat(r.querySelector('.cost-input').value) || 0
+      };
+    } else if (r.querySelector('.item-name')) {
+      return {
+        treatment_id: null,
+        name: r.querySelector('.item-name').value,
+        cost: parseFloat(r.querySelector('.cost-input').value) || 0
+      };
+    }
+    return null;
+  }).filter(Boolean);
+
+  if (!items.length) {
+    errBox.textContent = 'Add at least one treatment or charge.';
+    errBox.classList.remove('d-none'); return;
+  }
+
+  const spinner = document.getElementById('genSpinner');
+  document.getElementById('generateBillBtn').disabled = true;
+  spinner.classList.remove('d-none');
+
+  try {
+    const res = await apiRequest('/receptionist/api/generate-bill', {
+      method: 'POST',
+      body: JSON.stringify({ patient_id: parseInt(patientId), appointment_id: parseInt(apptId), items })
+    });
+
+    generatedBillId = res.bill_id;
+    showToast('Bill BL-' + String(res.bill_id).padStart(4,'0') + ' generated! Total ₹' + res.total_amount, 'success');
+
+    // Unlock payment section
+    const ps = document.getElementById('paymentSection');
+    ps.style.opacity       = '1';
+    ps.style.pointerEvents = 'auto';
+    document.getElementById('generateBillBtn').disabled = false;
+    spinner.classList.add('d-none');
+
+  } catch(e) {
+    const errMsg = e?.message || 'please try again.';
+    if (errMsg.includes('DUPLICATE_BILL') || e?.status === 409) {
+      errBox.innerHTML = '⚠ A bill already exists for this appointment. <a href="/receptionist/billing" class="alert-link">View in Billing →</a>';
+    } else {
+      errBox.textContent = 'Bill generation failed — ' + errMsg;
+    }
+    errBox.classList.remove('d-none');
+    document.getElementById('generateBillBtn').disabled = false;
+    spinner.classList.add('d-none');
+  }
+});
+
+// ── Method selector buttons ───────────────────────────────────────
+document.querySelectorAll('.method-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const method = this.dataset.method;
+    document.getElementById('paymentMethod').value = method;
+
+    // Style active button
+    document.querySelectorAll('.method-btn').forEach(b => {
+      b.classList.remove('btn-success','btn-primary','btn-warning','btn-dark');
+      b.classList.add('btn-outline-secondary');
+    });
+    const colorMap = { cash: 'btn-success', card: 'btn-primary', upi: 'btn-dark' };
+    this.classList.remove('btn-outline-secondary');
+    this.classList.add(colorMap[method] || 'btn-primary');
+
+    // Show/hide UPI and card sections
+    document.getElementById('upiSpecialSection').classList.toggle('d-none', method !== 'upi');
+    document.getElementById('cardTxnSection').classList.toggle('d-none', method !== 'card');
+
+    // Generate QR if UPI
+    if (method === 'upi') generateUPIQR();
+
+    document.getElementById('payBtn').disabled = false;
+  });
+});
+
+// ── UPI QR Generator ──────────────────────────────────────────────
+function generateUPIQR() {
+  const amount = parseFloat(document.getElementById('payAmount').value) || 0;
+  const canvas = document.getElementById('upiQRCanvas');
+  if (!canvas || !amount) return;
+  const upiString = `upi://pay?pa=9381708779@ybl&pn=IndiraHospital&am=${amount.toFixed(2)}&cu=INR&tn=HospitalBillPayment`;
+  if (typeof QRCode !== 'undefined') {
+    QRCode.toCanvas(canvas, upiString, { width: 170, margin: 1, color: { dark: '#075e54', light: '#ffffff' } }, err => {
+      if (err) console.error('QR error:', err);
+    });
+  }
+}
+
+// ── Process payment ───────────────────────────────────────────────
+document.getElementById('payBtn').addEventListener('click', async () => {
+  if (!generatedBillId) { showToast('Generate bill first', 'warning'); return; }
+  const method = document.getElementById('paymentMethod').value;
+  const amount = parseFloat(document.getElementById('payAmount').value) || 0;
+  if (!method || !amount) { showToast('Select a payment method first', 'warning'); return; }
+
+  const spinner = document.getElementById('paySpinner');
+  const payBtn  = document.getElementById('payBtn');
+  payBtn.disabled = true;
+  spinner.classList.remove('d-none');
+
+  try {
+    let res;
+    if (method === 'cash') {
+      res = await apiRequest('/receptionist/api/complete-cash-payment', {
+        method: 'POST',
+        body: JSON.stringify({ bill_id: generatedBillId, amount })
+      });
+      showToast('✅ Cash payment of ₹' + amount + ' recorded!', 'success');
+
+    } else if (method === 'upi') {
+      res = await apiRequest('/receptionist/api/complete-cash-payment', {
+        method: 'POST',
+        body: JSON.stringify({ bill_id: generatedBillId, amount, payment_method: 'UPI' })
+      });
+      showToast('✅ UPI payment of ₹' + amount + ' recorded!', 'success');
+
+    } else if (method === 'card') {
+      res = await apiRequest('/receptionist/api/complete-cash-payment', {
+        method: 'POST',
+        body: JSON.stringify({ bill_id: generatedBillId, amount, payment_method: 'Card' })
+      });
+      showToast('✅ Card payment ₹' + amount + ' recorded!', 'success');
+    }
+
+    // ── Payment SUCCESS — lock everything & show receipt ──────────────
+    lockAfterPayment(amount, method);
+
+  } catch(e) {
+    const errMsg = e?.message || '';
+    if (errMsg.includes('ALREADY_PAID') || e?.status === 409) {
+      showToast('⚠ This bill is already paid — no duplicate payment created.', 'warning');
+      lockAfterPayment(amount, method, true); // lock UI even on duplicate
+    } else {
+      showToast('Payment failed — ' + errMsg, 'danger');
+      payBtn.disabled = false;
+    }
+  } finally {
+    spinner.classList.add('d-none');
+  }
+});
+
+// ── Lock UI after payment & show success panel ────────────────────
+function lockAfterPayment(amount, method, isDuplicate = false) {
+  const ps = document.getElementById('paymentSection');
+  // Disable all controls inside payment section
+  ps.querySelectorAll('input, button, select').forEach(el => el.disabled = true);
+  document.getElementById('generateBillBtn').disabled = true;
+  document.getElementById('selAppointment').disabled  = true;
+
+  // Show success message
+  const msg = document.getElementById('paySuccessMsg');
+  msg.innerHTML = isDuplicate
+    ? '<i class="bi bi-check-circle-fill me-1"></i> Bill already paid — no duplicate created.'
+    : `<i class="bi bi-check-circle-fill me-1"></i> ₹${amount} payment via <strong>${method.toUpperCase()}</strong> recorded successfully!
+       <div class="mt-2">
+         <button class="btn btn-sm btn-outline-success" onclick="window.location.reload()">
+           <i class="bi bi-plus-circle me-1"></i>New Bill
+         </button>
+         <a href="/receptionist/billing" class="btn btn-sm btn-outline-primary ms-2">
+           <i class="bi bi-list-ul me-1"></i>View All Bills
+         </a>
+       </div>`;
+  msg.classList.remove('d-none');
+
+  // Auto-reload after 6 seconds for new bill
+  if (!isDuplicate) {
+    let secs = 6;
+    const countdown = document.createElement('div');
+    countdown.className = 'text-muted small mt-1';
+    countdown.textContent = `Auto-resetting in ${secs}s…`;
+    msg.appendChild(countdown);
+    const timer = setInterval(() => {
+      secs--;
+      countdown.textContent = `Auto-resetting in ${secs}s…`;
+      if (secs <= 0) { clearInterval(timer); window.location.reload(); }
+    }, 1000);
+  }
+}
+
+// ── Event bindings ────────────────────────────────────────────────
+document.getElementById('addLineBtn').addEventListener('click', addLineItem);
+document.getElementById('quickAddBtn').addEventListener('click', addMedicine);
+
+// ── Init ──────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadTreatments();  // Wait for treatments BEFORE adding first row
+  document.getElementById('paymentDate').value = new Date().toISOString().split('T')[0];
+  addLineItem();  // Now treatmentList is populated
+});
+</script>
+{% endblock %}

@@ -1,0 +1,388 @@
+{% extends "common/base.html" %}
+{% block title %}Record Payment{% endblock %}
+{% block page_heading %}Record Payment{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Reception</span>
+<a href="/receptionist/dashboard" class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/receptionist/register-patient" class="nav-link"><i class="bi bi-person-plus-fill"></i> Register Patient</a>
+<a href="/receptionist/book-appointment" class="nav-link"><i class="bi bi-calendar-plus"></i> Book Appointment</a>
+<a href="/receptionist/check-in" class="nav-link"><i class="bi bi-check2-circle"></i> Check-In</a>
+<a href="/receptionist/generate-bill" class="nav-link"><i class="bi bi-receipt"></i> Generate Bill</a>
+<a href="/receptionist/record-payment" class="nav-link active"><i class="bi bi-cash-coin"></i> Record Payment</a>
+<a href="/receptionist/billing" class="nav-link"><i class="bi bi-file-earmark-medical"></i> Treatment Bills</a>
+<span class="nav-label">Logs</span>
+<a href="/receptionist/audit-logs" class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+<!-- Pending bills list -->
+<div class="filter-bar mb-3">
+  <input type="text" id="searchInput" class="form-control form-control-sm" style="max-width:240px;"
+    placeholder="Search patient name or bill #…" />
+  <select id="statusFilter" class="form-select form-select-sm" style="max-width:140px;">
+    <option value="">All</option>
+    <option value="Pending" selected>Pending</option>
+    <option value="Partial">Partial</option>
+  </select>
+</div>
+
+<div class="hms-card">
+  <div class="card-header">
+    <i class="bi bi-cash-coin text-primary"></i>
+    <h6>Unpaid Bills</h6>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table hms-table mb-0">
+        <thead>
+          <tr>
+            <th>Bill #</th>
+            <th>Patient</th>
+            <th>Treatment</th>
+            <th>Date</th>
+            <th>Total</th>
+            <th>Paid</th>
+            <th>Balance</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="billsBody">
+          <tr>
+            <td colspan="8" class="text-center py-4">
+              <div class="spinner-border spinner-border-sm text-primary"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-end p-3" id="billsPagination"></div>
+  </div>
+</div>
+
+<!-- Payment Panel (shown when bill selected) -->
+<div id="paymentPanel" class="d-none mt-4">
+  <div class="row g-4">
+    <!-- Bill Summary -->
+    <div class="col-lg-5">
+      <div class="hms-card">
+        <div class="card-header"><i class="bi bi-file-text text-primary"></i>
+          <h6>Bill Summary</h6>
+        </div>
+        <div class="card-body" id="billSummaryBody">
+          <div class="text-center py-3">
+            <div class="spinner-border text-primary"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment Form -->
+    <div class="col-lg-7">
+      <div class="hms-card">
+        <div class="card-header"><i class="bi bi-cash text-success"></i>
+          <h6>Record Payment</h6>
+        </div>
+        <div class="card-body p-4">
+          <input type="hidden" id="activeBillId" />
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Amount (₹) *</label>
+              <input type="number" id="payAmount" class="form-control" min="1" step="0.01" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Payment Method *</label>
+              <select id="payMethod" class="form-select">
+                <option>Cash</option>
+                <option>Card</option>
+                <option>UPI</option>
+                <option>Online</option>
+              </select>
+            </div>
+            <div class="col-12" id="txnGroup">
+              <div class="alert alert-info py-1 px-2 mb-0" style="font-size:.82rem">
+                <i class="bi bi-shield-check me-1"></i>Transaction ID will be <strong>auto-generated</strong> uniquely by the system.
+              </div>
+            </div>
+
+            <div class="col-12 d-none" id="upiQRSection">
+              <div class="text-center p-3 rounded-3" style="background:linear-gradient(135deg,#e8f5e9,#f0fff0);border:2px dashed #43a047;">
+                <div class="mb-2">
+                  <span class="badge px-3 py-2 rounded-pill" style="background:#128c7e;font-size:.82rem;letter-spacing:.4px;">
+                    <i class="bi bi-qr-code me-1"></i> SCAN &amp; PAY — UPI
+                  </span>
+                </div>
+                <canvas id="upiQR" class="d-block mx-auto rounded-2 shadow"></canvas>
+                <div class="mt-2 fw-bold" style="font-family:monospace;font-size:.95rem;color:#128c7e;">9014810844@ybl</div>
+                <div class="text-muted" style="font-size:.75rem;">Indira Hospital — UPI ID</div>
+                <div class="d-flex justify-content-center gap-1 mt-2 flex-wrap">
+                  <span class="badge bg-white border text-dark px-2" style="font-size:.7rem;">🟢 GPay</span>
+                  <span class="badge bg-white border text-dark px-2" style="font-size:.7rem;">🟣 PhonePe</span>
+                  <span class="badge bg-white border text-dark px-2" style="font-size:.7rem;">🔵 Paytm</span>
+                  <span class="badge bg-white border text-dark px-2" style="font-size:.7rem;">🟠 BHIM</span>
+                </div>
+                <div class="mt-2 text-muted small"><i class="bi bi-info-circle me-1"></i>Amount updates automatically as you type</div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Payment Date *</label>
+              <input type="date" id="payDate" class="form-control" />
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">Prescription</label>
+              <textarea id="prescription" class="form-control" placeholder="Enter medicines or notes..."></textarea>
+            </div>
+
+            <!-- Breakdown -->
+            <div class="col-12">
+              <div class="bg-light rounded p-3" id="payBreakdown">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Total Amount</span><span id="brTotal">—</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Previously Paid</span><span id="brPaid">—</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 fw-bold">
+                  <span>New Payment</span><span id="brNew">—</span>
+                </div>
+                <hr class="my-2" />
+                <div class="d-flex justify-content-between fw-bold text-success">
+                  <span>Remaining Balance</span><span id="brRemain">—</span>
+                </div>
+              </div>
+            </div>
+
+
+            <div class="col-12">
+              <button class="btn btn-hms-primary w-100" id="confirmPayBtn">
+                <span id="paySpinner" class="spinner-border spinner-border-sm me-2 d-none"></span>
+                Confirm Payment
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let rpPage = 1;
+  let activeBill = null;
+
+  // ===================== LOAD BILLS =====================
+  async function loadBills(page = 1) {
+    rpPage = page;
+    const search = document.getElementById('searchInput').value;
+    const status = document.getElementById('statusFilter').value;
+    const body = document.getElementById('billsBody');
+
+    body.innerHTML = `
+      <tr><td colspan="8" class="text-center py-3">
+        <div class="spinner-border spinner-border-sm text-primary"></div>
+      </td></tr>`;
+
+    try {
+      const data = await apiRequest(`/receptionist/api/treatment-bills?page=${page}&search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`);
+
+      if (!data.items?.length) {
+        body.innerHTML = `
+          <tr><td colspan="8" class="text-center py-4 text-muted">
+            No unpaid bills found.
+          </td></tr>`;
+        return;
+      }
+
+      body.innerHTML = data.items.map(b => `
+        <tr>
+          <td>BL-${String(b.bill_id).padStart(4, '0')}</td>
+          <td>${b.patient_name}</td>
+          <td>${b.treatment || '—'}</td>
+          <td>${b.created_at}</td>
+          <td>₹${(b.total_amount || 0).toFixed(2)}</td>
+          <td>₹${(b.amount_paid || 0).toFixed(2)}</td>
+          <td class="fw-bold text-danger">₹${(b.balance || 0).toFixed(2)}</td>
+          <td>${statusBadge(b.status)}</td>
+          <td>
+            <button class="btn btn-sm btn-hms-primary" onclick="selectBill(${b.bill_id})">
+              Pay Now →
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      renderPagination('billsPagination', page, data.total_pages, loadBills);
+
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  // ===================== SELECT BILL =====================
+  async function selectBill(billId) {
+    document.getElementById('paymentPanel').classList.remove('d-none');
+    document.getElementById('paymentPanel').scrollIntoView({ behavior: 'smooth' });
+
+    document.getElementById('activeBillId').value = billId;
+    document.getElementById('payDate').value = new Date().toISOString().split('T')[0];
+
+    // RESET QR
+    resetQR();
+
+    document.getElementById('billSummaryBody').innerHTML =
+      `<div class="text-center py-3"><div class="spinner-border text-primary"></div></div>`;
+
+    try {
+      const b = await apiRequest(`/receptionist/api/treatment-bills/${billId}`);
+      activeBill = b;
+
+      document.getElementById('billSummaryBody').innerHTML = `
+        <table class="table table-sm mb-0">
+          <tr><td>Patient</td><td><strong>${b.patient_name}</strong></td></tr>
+          <tr><td>Bill Date</td><td>${b.created_at}</td></tr>
+          <tr><td>Total</td><td>₹${b.total_amount.toFixed(2)}</td></tr>
+          <tr><td>Paid</td><td class="text-success">₹${b.amount_paid.toFixed(2)}</td></tr>
+          <tr><td class="fw-bold">Balance</td><td class="text-danger fw-bold">₹${b.balance.toFixed(2)}</td></tr>
+        </table>`;
+
+      document.getElementById('payAmount').value = b.balance.toFixed(2);
+      updateBreakdown();
+
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  // ===================== BREAKDOWN =====================
+  function updateBreakdown() {
+    if (!activeBill) return;
+
+    const newPay = parseFloat(document.getElementById('payAmount').value) || 0;
+    const remain = Math.max(0, activeBill.balance - newPay);
+
+    document.getElementById('brTotal').textContent = `₹${activeBill.total_amount.toFixed(2)}`;
+    document.getElementById('brPaid').textContent = `₹${activeBill.amount_paid.toFixed(2)}`;
+    document.getElementById('brNew').textContent = `₹${newPay.toFixed(2)}`;
+    document.getElementById('brRemain').textContent = `₹${remain.toFixed(2)}`;
+  }
+
+  document.getElementById('payAmount').addEventListener('input', () => {
+    updateBreakdown();
+    if (document.getElementById('payMethod').value === 'UPI') {
+      generateQR();
+    }
+  });
+
+  // ===================== QR FUNCTIONS =====================
+  function resetQR() {
+    const qrSection = document.getElementById('upiQRSection');
+    const canvas = document.getElementById('upiQR');
+    const ctx = canvas.getContext('2d');
+
+    qrSection.classList.add('d-none');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function generateQR() {
+    const amount = parseFloat(document.getElementById('payAmount').value) || 0;
+    const qrSection = document.getElementById('upiQRSection');
+    const canvas = document.getElementById('upiQR');
+
+    if (amount <= 0) {
+      resetQR();
+      return;
+    }
+
+    qrSection.classList.remove('d-none');
+
+    const upiLink = `upi://pay?pa=9014810844@ybl&pn=IndiraHospital&am=${amount.toFixed(2)}&cu=INR&tn=HospitalBillPayment`;
+
+    QRCode.toCanvas(canvas, upiLink, {
+      width: 170,
+      margin: 1,
+      color: { dark: '#075e54', light: '#ffffff' }
+    }, err => {
+      if (err) console.error(err);
+    });
+  }
+
+  // ===================== PAYMENT METHOD =====================
+  document.getElementById('payMethod').addEventListener('change', function () {
+    const method = this.value;
+    const txnGroup = document.getElementById('txnGroup');
+
+    txnGroup.style.display = ['Card', 'UPI'].includes(method) ? '' : 'none';
+
+    if (method === 'UPI') {
+      generateQR();
+      document.getElementById('payTxn').focus();
+    } else {
+      resetQR();
+    }
+  });
+
+  // ===================== CONFIRM PAYMENT =====================
+  document.getElementById('confirmPayBtn').addEventListener('click', async () => {
+    const billId = parseInt(document.getElementById('activeBillId').value);
+    const amount = parseFloat(document.getElementById('payAmount').value);
+    const method = document.getElementById('payMethod').value;
+
+    if (!billId || !amount) {
+      showToast('Enter valid amount', 'danger');
+      return;
+    }
+
+    if (amount > activeBill.balance) {
+      showToast('Amount exceeds balance', 'danger');
+      return;
+    }
+
+    const btn = document.getElementById('confirmPayBtn');
+    const spinner = document.getElementById('paySpinner');
+
+    btn.disabled = true;
+    spinner.classList.remove('d-none');
+
+    try {
+      await apiRequest(`/receptionist/api/treatment-bills/${billId}/pay`, {
+        method: 'POST',
+        body: JSON.stringify({
+          bill_id: billId,
+          amount,
+          payment_method: method,
+          payment_date: document.getElementById('payDate').value,
+          prescription: document.getElementById('prescription').value
+        }),
+      });
+
+      showToast('Payment successful');
+      document.getElementById('paymentPanel').classList.add('d-none');
+
+      activeBill = null;
+      resetQR();
+      loadBills(rpPage);
+
+    } catch (err) {
+      console.error(err);
+      btn.disabled = false;
+      spinner.classList.add('d-none');
+    }
+  });
+
+  // ===================== SEARCH =====================
+  let ft;
+  ['searchInput', 'statusFilter'].forEach(id =>
+    document.getElementById(id).addEventListener('input', () => {
+      clearTimeout(ft);
+      ft = setTimeout(() => loadBills(1), 350);
+    })
+  );
+
+  loadBills(1);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+{% endblock %}

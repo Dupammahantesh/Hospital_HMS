@@ -1,0 +1,65 @@
+<!-- ═══════════════════════════════════════════ BED & ROOM UTILIZATION ═══ -->
+<div class="ac-page" id="page-rooms">
+  <div class="two-col" style="margin-bottom:14px">
+    <div class="ac-card" style="margin-bottom:0">
+      <div class="ac-card-header"><i class="bi bi-building" style="color:#0d9488"></i><span class="ac-card-title">Room
+          Utilization</span></div>
+      <div class="ac-card-body">
+        <div class="stat-inline"><span>Total Rooms</span><strong id="room-total">—</strong></div>
+        <div class="stat-inline"><span>Occupied Now</span><strong id="room-occupied">—</strong></div>
+        <div class="stat-inline"><span>Occupancy Rate</span><strong id="room-pct" style="color:#0d9488">—</strong></div>
+        <div class="occupancy-bar">
+          <div class="occupancy-fill" id="room-bar" style="width:0%;background:#0d9488"></div>
+        </div>
+        <div class="stat-inline mt-2"><span>Missing Discharge</span><strong id="room-missing-discharge"
+            class="text-danger">—</strong></div>
+      </div>
+    </div>
+    <div class="ac-card" style="margin-bottom:0">
+      <div class="ac-card-header"><i class="bi bi-hospital" style="color:#8b5cf6"></i><span class="ac-card-title">Bed
+          Utilization</span></div>
+      <div class="ac-card-body">
+        <div class="stat-inline"><span>Total Beds</span><strong id="bed-total">—</strong></div>
+        <div class="stat-inline"><span>Occupied Now</span><strong id="bed-occupied">—</strong></div>
+        <div class="stat-inline"><span>Occupancy Rate</span><strong id="bed-pct" style="color:#8b5cf6">—</strong></div>
+        <div class="occupancy-bar">
+          <div class="occupancy-fill" id="bed-bar" style="width:0%;background:#8b5cf6"></div>
+        </div>
+        <div class="stat-inline mt-2"><span>Missing Discharge</span><strong id="bed-missing-discharge"
+            class="text-danger">—</strong></div>
+      </div>
+    </div>
+  </div>
+  <div class="ac-section">Admission vs Discharge Trend</div>
+  <div class="chart-card" style="margin-bottom:14px">
+    <div class="chart-title">Admission vs Discharge — Last 14 Days</div>
+    <div class="chart-sub">Admission and discharge counts per day</div>
+    <div style="position:relative;height:180px"><canvas id="admitDischargeChart"></canvas></div>
+  </div>
+  <div class="ac-section">Room &amp; Bed Bill Verification</div>
+  <div class="ac-card">
+    <div class="ac-card-header"><i class="bi bi-search" style="color:#0d9488"></i><span class="ac-card-title">Room &amp;
+        bed charge audit</span><span class="ac-card-sub" id="room-mismatch-count"></span></div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Type</th>
+              <th>No.</th>
+              <th>Admission</th>
+              <th>Discharge</th>
+              <th>Charge Amt</th>
+              <th>Bill Amt</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="room-body"></tbody>
+        </table>
+      </div>
+      <div class="ac-pagination" id="room-pagination"></div>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,51 @@
+<!-- ══════════════════════════════════════════════════ AUDIT LOGS ═══ -->
+<div class="ac-page" id="page-auditlogs">
+  <div class="ac-filter">
+    <label>Filter</label>
+    <input type="date" id="log-from"><input type="date" id="log-to">
+    <select id="log-action-filter">
+      <option value="">All Actions</option>
+      <option>CREATE</option>
+      <option>UPDATE</option>
+      <option>DELETE</option>
+      <option>LOGIN</option>
+      <option>EXPORT</option>
+    </select>
+    <select id="log-role-filter">
+      <option value="">All Roles</option>
+      <option>Admin</option>
+      <option>Receptionist</option>
+      <option>Doctor</option>
+      <option>Auditor</option>
+    </select>
+    <input type="text" id="log-user-filter" placeholder="Username…" style="width:130px">
+    <button class="btn btn-hms-primary btn-sm" onclick="loadLogTable(1)">Apply</button>
+    <button class="btn btn-hms-outline btn-sm" onclick="clearLogFilter()">Clear</button>
+    <a href="/api/audit-logs/export" class="btn btn-hms-outline btn-sm ms-auto"><i class="bi bi-download"></i> Export
+      CSV</a>
+  </div>
+  <div class="ac-card">
+    <div class="ac-card-header"><i class="bi bi-journal-text" style="color:#0d9488"></i><span
+        class="ac-card-title">Audit logs</span><span class="ac-card-sub" id="log-count">Sorted by latest first</span>
+    </div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>User</th>
+              <th>Role</th>
+              <th>Action</th>
+              <th>Entity</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+      <div class="ac-pagination" id="log-pagination"></div>
+    </div>
+  </div>
+</div>
+

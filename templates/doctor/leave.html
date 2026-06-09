@@ -1,0 +1,215 @@
+{% extends "common/base.html" %}
+{% block title %}My Leave Requests{% endblock %}
+{% block page_heading %}Leave Management{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Doctor</span>
+<a href="/doctor/calendar"        class="nav-link"><i class="bi bi-calendar3"></i> My Calendar</a>
+<a href="/doctor/appointments"    class="nav-link"><i class="bi bi-calendar2-check"></i> My Appointments</a>
+<a href="/doctor/patient-history" class="nav-link"><i class="bi bi-clock-history"></i> Patient History</a>
+<a href="/doctor/add-treatment"   class="nav-link"><i class="bi bi-clipboard2-pulse"></i> Add Treatment</a>
+<a href="/doctor/leave"           class="nav-link active"><i class="bi bi-calendar-x"></i> Leave Requests</a>
+<a href="/doctor/profile"         class="nav-link"><i class="bi bi-person-circle"></i> My Profile</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Left: Request Form + Legend -->
+  <div class="col-lg-4">
+
+    <!-- Request New Leave -->
+    <div class="hms-card">
+      <div class="card-header">
+        <i class="bi bi-calendar-plus text-primary"></i>
+        <h6>Request New Leave</h6>
+      </div>
+      <div class="card-body">
+        <div id="leaveAlert" class="alert d-none mb-3" role="alert"></div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Leave Date <span class="text-danger">*</span>
+          </label>
+          <input type="date" id="leaveDate" class="form-control" min="{{ today }}" required>
+          <div class="form-text text-muted">Select the date you need leave</div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold">
+            Reason <span class="text-danger">*</span>
+          </label>
+          <textarea id="leaveReason" class="form-control" rows="3"
+                    placeholder="e.g. Medical appointment, Personal emergency…" required></textarea>
+        </div>
+
+        <button class="btn btn-hms-primary w-100" onclick="submitLeave()">
+          <i class="bi bi-send me-1"></i>Submit Request
+        </button>
+      </div>
+    </div>
+
+    <!-- Status Legend -->
+    <div class="hms-card mt-3">
+      <div class="card-header">
+        <i class="bi bi-info-circle text-primary"></i>
+        <h6>Status Guide</h6>
+      </div>
+      <div class="card-body py-3">
+        <div class="d-flex flex-column gap-3" style="font-size:.84rem;">
+          <div class="d-flex align-items-start gap-2">
+            <span class="badge-status status-pending mt-1" style="white-space:nowrap;">Pending</span>
+            <span class="text-muted">Awaiting admin review</span>
+          </div>
+          <div class="d-flex align-items-start gap-2">
+            <span class="badge-status status-active mt-1" style="white-space:nowrap;">Approved</span>
+            <span class="text-muted">Leave confirmed — patients can't book you that day</span>
+          </div>
+          <div class="d-flex align-items-start gap-2">
+            <span class="badge-status status-cancelled mt-1" style="white-space:nowrap;">Rejected</span>
+            <span class="text-muted">Admin declined the request</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: Leave History Table -->
+  <div class="col-lg-8">
+    <div class="hms-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="d-flex align-items-center gap-2">
+          <i class="bi bi-list-ul text-primary"></i>
+          <h6 class="mb-0">My Leave Requests</h6>
+        </span>
+        <button class="btn btn-sm btn-outline-secondary" onclick="loadLeaves()">
+          <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+        </button>
+      </div>
+      <div class="card-body p-0">
+        <div id="leavesTableWrap">
+          <div class="text-center py-5 text-muted">
+            <div class="spinner-border spinner-border-sm me-2"></div> Loading…
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const TODAY = "{{ today }}";
+
+async function submitLeave() {
+  const dateVal   = document.getElementById('leaveDate').value.trim();
+  const reasonVal = document.getElementById('leaveReason').value.trim();
+  const alertEl   = document.getElementById('leaveAlert');
+
+  alertEl.className = 'alert d-none mb-3';
+
+  if (!dateVal)   { showAlert('danger', 'Please select a leave date.'); return; }
+  if (!reasonVal) { showAlert('danger', 'Please enter a reason.');      return; }
+
+  try {
+    const res = await fetch('/api/doctor/leave', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leave_date: dateVal, reason: reasonVal })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to submit');
+
+    showAlert('success', '✅ Leave request submitted — pending admin approval.');
+    document.getElementById('leaveDate').value   = '';
+    document.getElementById('leaveReason').value = '';
+    loadLeaves();
+  } catch (e) {
+    showAlert('danger', e.message);
+  }
+}
+
+function showAlert(type, msg) {
+  const el = document.getElementById('leaveAlert');
+  el.className = `alert alert-${type} mb-3`;
+  el.textContent = msg;
+}
+
+async function loadLeaves() {
+  const wrap = document.getElementById('leavesTableWrap');
+  wrap.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm me-2"></div> Loading…</div>';
+
+  try {
+    const res  = await fetch('/api/doctor/leave');
+    const data = await res.json();
+
+    if (!data.items || data.items.length === 0) {
+      wrap.innerHTML = `
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-calendar-x fs-1 d-block mb-2 text-primary opacity-50"></i>
+          <p class="mb-0">No leave requests yet.</p>
+        </div>`;
+      return;
+    }
+
+    const rows = data.items.map(l => {
+      const badge = l.status === 'Approved'
+        ? '<span class="badge-status status-active">Approved</span>'
+        : l.status === 'Rejected'
+        ? '<span class="badge-status status-cancelled">Rejected</span>'
+        : '<span class="badge-status status-pending">Pending</span>';
+
+      const cancelBtn = l.status === 'Pending'
+        ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelLeave(${l.leave_Id})">
+             <i class="bi bi-x-circle me-1"></i>Cancel
+           </button>`
+        : '<span class="text-muted">—</span>';
+
+      const note = l.admin_note
+        ? `<div class="text-muted mt-1" style="font-size:.78rem;"><i class="bi bi-chat-left-text me-1"></i>${l.admin_note}</div>`
+        : '';
+
+      return `<tr>
+        <td>${l.leave_date}</td>
+        <td>${l.reason}</td>
+        <td>${badge}${note}</td>
+        <td>${cancelBtn}</td>
+      </tr>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <div class="table-responsive">
+        <table class="table hms-table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  } catch (e) {
+    wrap.innerHTML = `<div class="text-center py-4 text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Failed to load: ${e.message}</div>`;
+  }
+}
+
+async function cancelLeave(id) {
+  if (!confirm('Cancel this leave request?')) return;
+  try {
+    const res  = await fetch(`/api/doctor/leave/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+    showToast('Leave request cancelled.', 'warning');
+    loadLeaves();
+  } catch (e) {
+    showToast('Error: ' + e.message, 'danger');
+  }
+}
+
+loadLeaves();
+</script>
+{% endblock %}

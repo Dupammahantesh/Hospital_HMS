@@ -1,0 +1,258 @@
+{% extends "common/base.html" %}
+{% block title %}Leave Management{% endblock %}
+{% block page_heading %}Doctor Leave Management{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Main</span>
+<a href="/admin/dashboard"        class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/admin/users"            class="nav-link"><i class="bi bi-people-fill"></i> Users &amp; Roles</a>
+<a href="/admin/doctors"          class="nav-link"><i class="bi bi-person-badge-fill"></i> Doctors</a>
+<a href="/admin/departments"      class="nav-link"><i class="bi bi-building"></i> Departments</a>
+<a href="/admin/patients"         class="nav-link"><i class="bi bi-person-lines-fill"></i> Patients</a>
+<span class="nav-label">Operations</span>
+<a href="/admin/appointments"     class="nav-link"><i class="bi bi-calendar2-check"></i> Appointments</a>
+<a href="/admin/leave-management" class="nav-link active"><i class="bi bi-calendar-x"></i> Leave Management</a>
+<a href="/admin/billing"          class="nav-link"><i class="bi bi-credit-card-2-front"></i> Billing</a>
+<a href="/admin/analytics"        class="nav-link"><i class="bi bi-graph-up"></i> Analytics</a>
+<a href="/admin/audit-logs"       class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- KPI Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fff3cd;color:#d97706;">
+        <i class="bi bi-hourglass-split"></i>
+      </div>
+      <div>
+        <div class="stat-label">Pending Requests</div>
+        <div class="stat-value" id="kpiPending">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5;color:#059669;">
+        <i class="bi bi-check-circle-fill"></i>
+      </div>
+      <div>
+        <div class="stat-label">Approved</div>
+        <div class="stat-value" id="kpiApproved">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fee2e2;color:#dc2626;">
+        <i class="bi bi-x-circle-fill"></i>
+      </div>
+      <div>
+        <div class="stat-label">Rejected</div>
+        <div class="stat-value" id="kpiRejected">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#dbeafe;color:#2563eb;">
+        <i class="bi bi-calendar3"></i>
+      </div>
+      <div>
+        <div class="stat-label">Total Requests</div>
+        <div class="stat-value" id="kpiTotal">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar mb-3">
+  <i class="bi bi-funnel text-muted"></i>
+  <select id="filterStatus" class="form-select form-select-sm" style="width:150px" onchange="loadLeaves()">
+    <option value="" selected>All Status</option>
+    <option value="Pending">Pending</option>
+    <option value="Approved">Approved</option>
+    <option value="Rejected">Rejected</option>
+  </select>
+  <input type="text" id="filterDoctor" class="form-control form-control-sm" style="width:210px"
+         placeholder="Search doctor…" oninput="loadLeaves()">
+  <input type="date" id="filterDate" class="form-control form-control-sm" style="width:160px"
+         onchange="loadLeaves()">
+  <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="loadLeaves()">
+    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+  </button>
+</div>
+
+<!-- Leave Table -->
+<div class="hms-card">
+  <div class="card-header">
+    <i class="bi bi-calendar-x text-primary"></i>
+    <h6>Leave Requests</h6>
+  </div>
+  <div class="card-body p-0">
+    <div id="leaveTableWrap">
+      <div class="text-center py-5 text-muted">
+        <div class="spinner-border spinner-border-sm me-2"></div> Loading…
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="actionModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:12px;border:1px solid #e6faf6;">
+      <div class="modal-header" style="border-bottom:1px solid #dbeafe;">
+        <h5 class="modal-title fw-bold" id="actionModalTitle">Review Leave Request</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="p-3 rounded mb-3" style="background:#f0fdf9;border:1px solid #bfdbfe;" id="actionLeaveInfo"></div>
+        <label class="form-label fw-semibold">Admin Note <span class="text-muted fw-normal">(optional)</span></label>
+        <textarea id="adminNote" class="form-control" rows="2"
+                  placeholder="e.g. Approved — enjoy your rest. / Rejected due to staffing shortage."></textarea>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid #e6faf6;">
+        <button class="btn btn-success px-4" onclick="processAction('Approved')">
+          <i class="bi bi-check-lg me-1"></i>Approve
+        </button>
+        <button class="btn btn-danger px-4" onclick="processAction('Rejected')">
+          <i class="bi bi-x-lg me-1"></i>Reject
+        </button>
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentLeaveId = null;
+let modal;
+document.addEventListener('DOMContentLoaded', function() {
+  modal = new bootstrap.Modal(document.getElementById('actionModal'));
+});
+
+async function loadLeaves() {
+  const status = document.getElementById('filterStatus').value;
+  const doctor = document.getElementById('filterDoctor').value.trim();
+  const date   = document.getElementById('filterDate').value;
+
+  const wrap = document.getElementById('leaveTableWrap');
+  wrap.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm me-2"></div> Loading…</div>';
+
+  try {
+    let url = '/admin/api/admin/leaves?';
+    if (status) url += `status=${status}&`;
+    if (doctor) url += `doctor=${encodeURIComponent(doctor)}&`;
+    if (date)   url += `date=${date}&`;
+
+    const res  = await fetch(url);
+    const data = await res.json();
+
+    document.getElementById('kpiPending').textContent  = data.stats?.Pending  ?? 0;
+    document.getElementById('kpiApproved').textContent = data.stats?.Approved ?? 0;
+    document.getElementById('kpiRejected').textContent = data.stats?.Rejected ?? 0;
+    document.getElementById('kpiTotal').textContent    = data.stats?.Total    ?? 0;
+
+    if (!data.items || data.items.length === 0) {
+      wrap.innerHTML = `
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-calendar-x fs-1 d-block mb-2 text-primary opacity-50"></i>
+          <p class="mb-0">No leave requests found.</p>
+        </div>`;
+      return;
+    }
+
+    const rows = data.items.map(l => {
+      const badge = l.status === 'Approved'
+        ? '<span class="badge-status status-active">Approved</span>'
+        : l.status === 'Rejected'
+        ? '<span class="badge-status status-cancelled">Rejected</span>'
+        : '<span class="badge-status status-pending">Pending</span>';
+
+      const isPast = new Date(l.leave_date) < new Date(new Date().toDateString());
+      const dateClass = isPast ? 'text-muted text-decoration-line-through' : '';
+
+      const actionBtn = l.status === 'Pending'
+        ? `<button class="btn btn-sm btn-hms-primary" onclick="openAction(${l.leave_Id},'${l.doctor_name}','${l.leave_date}',\`${l.reason}\`)">
+             <i class="bi bi-pencil-square me-1"></i>Review
+           </button>`
+        : `<button class="btn btn-sm btn-hms-outline" onclick="openAction(${l.leave_Id},'${l.doctor_name}','${l.leave_date}',\`${l.reason}\`)">
+             <i class="bi bi-pencil-square me-1"></i>Edit
+           </button>`;
+
+      const note = l.admin_note
+        ? `<div class="text-muted mt-1" style="font-size:.78rem;"><i class="bi bi-chat-left-text me-1"></i>${l.admin_note}</div>`
+        : '';
+
+      return `<tr>
+        <td>
+          <strong>${l.doctor_name}</strong><br>
+          <small class="text-muted">${l.department}</small>
+        </td>
+        <td class="${dateClass}">${l.leave_date}</td>
+        <td style="max-width:200px;">${l.reason}</td>
+        <td>${badge}${note}</td>
+        <td><small class="text-muted">${l.created_at}</small></td>
+        <td>${actionBtn}</td>
+      </tr>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <div class="table-responsive">
+        <table class="table hms-table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Doctor</th>
+              <th>Leave Date</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Requested On</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  } catch (e) {
+    wrap.innerHTML = `<div class="text-center py-4 text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Failed to load: ${e.message}</div>`;
+  }
+}
+
+function openAction(id, doctorName, date, reason) {
+  currentLeaveId = id;
+  document.getElementById('actionModalTitle').textContent = `Review Leave — ${doctorName}`;
+  document.getElementById('actionLeaveInfo').innerHTML = `
+    <div class="mb-2"><span class="text-muted" style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Doctor</span><div class="fw-semibold">${doctorName}</div></div>
+    <div class="mb-2"><span class="text-muted" style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Date</span><div class="fw-semibold">${date}</div></div>
+    <div><span class="text-muted" style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Reason</span><div>${reason}</div></div>`;
+  document.getElementById('adminNote').value = '';
+  modal.show();
+}
+
+async function processAction(status) {
+  const note = document.getElementById('adminNote').value.trim();
+  try {
+    const res  = await fetch(`/admin/api/admin/leaves/${currentLeaveId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, admin_note: note })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+    modal.hide();
+    showToast(`Leave ${status.toLowerCase()} successfully.`, status === 'Approved' ? 'success' : 'danger');
+    loadLeaves();
+  } catch (e) {
+    showToast('Error: ' + e.message, 'danger');
+  }
+}
+
+loadLeaves();
+</script>
+{% endblock %}

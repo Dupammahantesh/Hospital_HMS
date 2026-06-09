@@ -1,0 +1,54 @@
+<!-- ════════════════════════════════════════════ MEDICAL COMPLIANCE ═══ -->
+<div class="ac-page" id="page-medical">
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Total Records</div>
+      <div class="kpi-value" id="med-total">—</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Missing Diagnosis</div>
+      <div class="kpi-value" id="med-no-diag">—</div>
+      <div class="kpi-sub">Records without diagnosis</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Missing Prescription</div>
+      <div class="kpi-value" id="med-no-rx">—</div>
+      <div class="kpi-sub">Records without prescription</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Missing Treatment</div>
+      <div class="kpi-value" id="med-no-tx">—</div>
+      <div class="kpi-sub">Records without treatment</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Follow-ups Overdue</div>
+      <div class="kpi-value" id="med-followup">—</div>
+      <div class="kpi-sub">Past due next visits</div>
+    </div>
+  </div>
+  <div class="ac-section">Incomplete Medical Records</div>
+  <div class="ac-card">
+    <div class="ac-card-header"><i class="bi bi-file-medical text-danger"></i><span class="ac-card-title">Records
+        missing required data</span><span class="ac-card-sub" id="med-incomplete-count">—</span></div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr>
+              <th>Record ID</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Visit Date</th>
+              <th>Missing Fields</th>
+              <th>Follow-up Due</th>
+              <th>Next Visit</th>
+            </tr>
+          </thead>
+          <tbody id="med-body"></tbody>
+        </table>
+      </div>
+      <div class="ac-pagination" id="med-pagination"></div>
+    </div>
+  </div>
+</div>
+

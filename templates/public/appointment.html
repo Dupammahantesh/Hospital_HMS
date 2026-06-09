@@ -1,0 +1,158 @@
+{% extends "public/base_public.html" %}
+
+{% block title %}Book Appointment{% endblock %}
+{% block nav_doctor %}active{% endblock %}
+
+{% block content %}
+
+<section class="page-title bg-1">
+  <div class="overlay"></div>
+  <div class="container">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="block text-center">
+          <span class="text-white">Schedule a Visit</span>
+          <h1 class="text-capitalize mb-5 text-lg">Book an Appointment</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section appoinment">
+  <div class="container">
+    <div class="row align-items-start">
+
+      <!-- Left: image + why book -->
+      <div class="col-lg-5 mb-5 mb-lg-0">
+        <div class="appoinment-content">
+          <img src="{{ url_for('static', filename='images/about/img-3.jpg') }}" alt="INDIRA HOSPITAL Appointment" class="img-fluid">
+          <div class="emergency">
+            <h2 class="text-lg"><i class="icofont-phone-circle text-lg"></i>1800-INDIRA-01</h2>
+          </div>
+        </div>
+        <div class="mt-4 p-4" style="background:#f0f7ff;border-radius:12px;">
+          <h6 style="font-weight:800;color:#2563eb;margin-bottom:.8rem;">
+            <i class="icofont-shield-alt mr-2"></i>Why Book with INDIRA HOSPITAL?
+          </h6>
+          <ul class="list-unstyled mb-0" style="font-size:.9rem;line-height:2.2;">
+            <li><i class="icofont-check-circled text-success mr-2"></i>Confirmed slots within 2 hours</li>
+            <li><i class="icofont-check-circled text-success mr-2"></i>45+ specialist doctors available</li>
+            <li><i class="icofont-check-circled text-success mr-2"></i>In-person &amp; teleconsult options</li>
+            <li><i class="icofont-check-circled text-success mr-2"></i>Insurance &amp; cashless facility</li>
+            <li><i class="icofont-check-circled text-success mr-2"></i>Free follow-up within 7 days</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right: form -->
+      <div class="col-lg-7">
+        <div class="appoinment-wrap">
+          <h2 class="mb-2 title-color">Fill Your Details</h2>
+          <p class="mb-4">Our patient coordinator will call you to confirm the appointment.</p>
+
+          {% if success %}
+          <div class="alert alert-success">
+            <i class="icofont-check-circled mr-2"></i>
+            <strong>Thank you!</strong> Our team will call within 2 hours to confirm your appointment.
+          </div>
+          {% endif %}
+
+          {% if error %}
+          <div class="alert alert-danger">
+            <i class="icofont-warning mr-2"></i>{{ error }}
+          </div>
+          {% endif %}
+
+          <form id="apptForm" method="POST" action="{{ url_for('public.appointment') }}" class="appoinment-form">
+            <div class="row">
+              <div class="col-lg-6">
+                <div class="form-group">
+                  <label style="font-weight:700;font-size:.82rem;">Full Name *</label>
+                  <input type="text" name="name" class="form-control" placeholder="e.g. Ravi Kumar" required>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="form-group">
+                  <label style="font-weight:700;font-size:.82rem;">Phone Number *</label>
+                  <input type="tel" name="phone" class="form-control" placeholder="10-digit mobile" required>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="form-group">
+                  <label style="font-weight:700;font-size:.82rem;">Email</label>
+                  <input type="email" name="email" class="form-control" placeholder="your@email.com">
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="form-group">
+                  <label style="font-weight:700;font-size:.82rem;">Department *</label>
+                  <select name="department" class="form-control" required>
+                    <option value="">Choose Department</option>
+                    <option>Cardiology</option><option>Neurology</option>
+                    <option>Orthopaedics</option><option>Gynaecology</option>
+                    <option>General Medicine</option><option>Dental Care</option>
+                    <option>Paediatrics</option><option>Dermatology</option>
+                    <option>Ophthalmology</option>
+                  </select>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="form-group">
+                  <label style="font-weight:700;font-size:.82rem;">Preferred Doctor</label>
+                  <select name="doctor" class="form-control">
+                    <option value="">Any Available Doctor</option>
+                    <option>Dr. Ankit Sharma – Cardiology</option>
+                    <option>Dr. Priya Mehta – Neurology</option>
+                    <option>Dr. Ravi Rao – Orthopaedics</option>
+                    <option>Dr. Sunita Singh – Gynaecology</option>
+                    <option>Dr. Arun Kumar – General Medicine</option>
+                  </select>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="form-group">
+                  <label style="font-weight:700;font-size:.82rem;">Mode *</label>
+                  <select name="mode" class="form-control" required>
+                    <option>In-Person Visit</option>
+                    <option>Teleconsult (Video)</option>
+                    <option>Teleconsult (Phone)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="form-group">
+                  <label style="font-weight:700;font-size:.82rem;">Preferred Date *</label>
+                  <input type="date" name="date" class="form-control" required>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="form-group">
+                  <label style="font-weight:700;font-size:.82rem;">Preferred Time</label>
+                  <select name="time" class="form-control">
+                    <option value="">Any Time</option>
+                    <option>09:00 AM</option><option>09:30 AM</option>
+                    <option>10:00 AM</option><option>10:30 AM</option>
+                    <option>11:00 AM</option><option>11:30 AM</option>
+                    <option>02:00 PM</option><option>02:30 PM</option>
+                    <option>03:00 PM</option><option>03:30 PM</option>
+                    <option>04:00 PM</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="form-group-2 mb-4">
+              <textarea name="message" class="form-control" rows="4"
+                        placeholder="Reason for Visit / Chief Complaint (optional)"></textarea>
+            </div>
+            <button type="submit" class="btn btn-main btn-round-full">
+              Confirm Appointment <i class="icofont-simple-right ml-2"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

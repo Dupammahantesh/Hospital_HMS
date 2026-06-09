@@ -1,0 +1,272 @@
+{% extends "common/base.html" %}
+{% block title %}Register Patient{% endblock %}
+{% block page_heading %}New Patient Registration{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Reception</span>
+<a href="/receptionist/dashboard"        class="nav-link"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/receptionist/register-patient" class="nav-link active"><i class="bi bi-person-plus-fill"></i> Register Patient</a>
+<a href="/receptionist/book-appointment" class="nav-link"><i class="bi bi-calendar-plus"></i> Book Appointment</a>
+<a href="/receptionist/check-in"         class="nav-link"><i class="bi bi-check2-circle"></i> Check-In</a>
+<a href="/receptionist/generate-bill"    class="nav-link"><i class="bi bi-receipt"></i> Generate Bill</a>
+<a href="/receptionist/record-payment"   class="nav-link"><i class="bi bi-cash-coin"></i> Record Payment</a>
+<a href="/receptionist/billing"          class="nav-link"><i class="bi bi-file-earmark-medical"></i> Treatment Bills</a>
+<span class="nav-label">Logs</span>
+<a href="/receptionist/audit-logs"       class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-9">
+
+    <div class="mb-3">
+      <a href="/receptionist/dashboard" class="text-decoration-none text-muted" spay
+      tyle="font-size:.88rem;">
+        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+      </a>
+    </div>
+
+    <!-- Success banner shown after registration -->
+    <div id="successBanner" class="alert alert-success d-none mb-3" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span id="successMsg"></span>
+      <div class="mt-2">
+        <a id="bookApptLink" href="/receptionist/book-appointment" class="btn btn-sm btn-success">
+          <i class="bi bi-calendar-plus me-1"></i> Book Appointment for this Patient
+        </a>
+      </div>
+    </div>
+
+    <div class="hms-card">
+      <div class="card-header">
+        <i class="bi bi-person-plus-fill text-primary"></i>
+        <h6>Patient Information</h6>
+        <span class="ms-auto text-muted small">Fields marked <span class="text-danger">*</span> are required</span>
+      </div>
+      <div class="card-body p-4">
+
+        <!-- Inline error banner -->
+        <div id="formError" class="alert alert-danger py-2 d-none small mb-3"></div>
+
+        <form id="registerForm" novalidate>
+
+          <!-- Personal Section -->
+          <div class="section-title text-uppercase fw-bold text-muted mb-3"
+               style="font-size:.72rem;letter-spacing:1px;border-bottom:2px solid #e8edf5;padding-bottom:.4rem;">
+            <i class="bi bi-person me-1"></i> Personal Information
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">First Name <span class="text-danger">*</span></label>
+              <input type="text" id="fname" class="form-control" placeholder="e.g. Ravi" />
+              <div class="invalid-feedback">First name is required.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Last Name <span class="text-danger">*</span></label>
+              <input type="text" id="lname" class="form-control" placeholder="e.g. Kumar" />
+              <div class="invalid-feedback">Last name is required.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Date of Birth <span class="text-danger">*</span></label>
+              <input type="date" id="dob" class="form-control" />
+              <div class="invalid-feedback">Date of birth is required.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Gender <span class="text-danger">*</span></label>
+              <select id="gender" class="form-select">
+                <option value="">Select...</option>
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+              </select>
+              <div class="invalid-feedback">Please select gender.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Blood Group</label>
+              <select id="blood_group" class="form-select">
+                <option value="">Unknown</option>
+                <option>A+</option><option>A-</option>
+                <option>B+</option><option>B-</option>
+                <option>O+</option><option>O-</option>
+                <option>AB+</option><option>AB-</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Phone Number <span class="text-danger">*</span></label>
+              <input type="tel" id="phone" class="form-control" placeholder="10-digit mobile number" />
+              <div class="invalid-feedback">Valid 10-digit phone number required.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Emergency Contact</label>
+              <input type="tel" id="emergency_contact" class="form-control" placeholder="Emergency contact number" />
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">Address</label>
+              <input type="text" id="address" class="form-control" placeholder="Street, city, pin code" />
+            </div>
+          </div>
+
+          <!-- Portal Account — OPTIONAL -->
+          <div class="section-title text-uppercase fw-bold text-muted mb-2"
+               style="font-size:.72rem;letter-spacing:1px;border-bottom:2px solid #e8edf5;padding-bottom:.4rem;">
+            <i class="bi bi-shield-lock me-1"></i> Patient Portal Account
+            <span class="text-muted fw-normal ms-2">(Optional — leave blank to skip)</span>
+          </div>
+          <p class="text-muted small mb-3">
+            If email is provided, the patient can log into the portal. Leave blank to register without a portal account.
+          </p>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Email</label>
+              <input type="email" id="email" class="form-control" placeholder="patient@email.com (optional)" />
+              <div class="invalid-feedback">Enter a valid email or leave blank.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Password</label>
+              <!-- Password is intentionally blank — no default -->
+              <input type="password" id="password" class="form-control" placeholder="Set portal password (if email given)" />
+              <div class="form-text text-muted">Only required when email is provided.</div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-3">
+            <button type="submit" class="btn btn-hms-primary px-4" id="submitBtn">
+              <span id="submitSpinner" class="spinner-border spinner-border-sm me-2 d-none"></span>
+              <i class="bi bi-person-check me-1"></i> Register Patient
+            </button>
+            <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">
+              <i class="bi bi-x-circle me-1"></i> Clear Form
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Register Patient Form ─────────────────────────────────────────────────────
+// Key rules:
+//   - No default email or password pre-filled
+//   - Email + password are fully optional (portal account is optional)
+//   - If email is provided, password is then required
+//   - Phone must be 10 digits
+
+function resetForm() {
+  document.getElementById('registerForm').reset();
+  clearErrors();
+  document.getElementById('successBanner').classList.add('d-none');
+  document.getElementById('formError').classList.add('d-none');
+}
+
+function markInvalid(id) {
+  document.getElementById(id).classList.add('is-invalid');
+}
+
+function clearErrors() {
+  ['fname','lname','dob','gender','phone','email','password'].forEach(id => {
+    document.getElementById(id).classList.remove('is-invalid');
+  });
+}
+
+function validateForm(fname, lname, dob, gender, phone, email, password) {
+  clearErrors();
+  let valid = true;
+
+  if (!fname)  { markInvalid('fname');  valid = false; }
+  if (!lname)  { markInvalid('lname');  valid = false; }
+  if (!dob)    { markInvalid('dob');    valid = false; }
+  if (!gender) { markInvalid('gender'); valid = false; }
+
+  // Phone: must be 10 digits if provided
+  if (!phone || !/^\d{10}$/.test(phone)) {
+    markInvalid('phone'); valid = false;
+  }
+
+  // Email: if provided, must be valid format
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    markInvalid('email'); valid = false;
+  }
+
+  // Password required only when email is given
+  if (email && !password) {
+    markInvalid('password'); valid = false;
+    document.querySelector('#password ~ .form-text').textContent =
+      'Password is required when email is provided.';
+    document.querySelector('#password ~ .form-text').classList.add('text-danger');
+  }
+
+  return valid;
+}
+
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const fname            = document.getElementById('fname').value.trim();
+  const lname            = document.getElementById('lname').value.trim();
+  const dob              = document.getElementById('dob').value;
+  const gender           = document.getElementById('gender').value;
+  const phone            = document.getElementById('phone').value.trim();
+  const address          = document.getElementById('address').value.trim();
+  const blood_group      = document.getElementById('blood_group').value;
+  const emergency_contact = document.getElementById('emergency_contact').value.trim();
+  // Email and password are optional — no defaults injected
+  const email            = document.getElementById('email').value.trim();
+  const password         = document.getElementById('password').value;
+
+  // Client-side validation
+  if (!validateForm(fname, lname, dob, gender, phone, email, password)) {
+    document.getElementById('formError').textContent = 'Please fix the highlighted fields.';
+    document.getElementById('formError').classList.remove('d-none');
+    return;
+  }
+  document.getElementById('formError').classList.add('d-none');
+
+  const btn     = document.getElementById('submitBtn');
+  const spinner = document.getElementById('submitSpinner');
+  btn.disabled  = true;
+  spinner.classList.remove('d-none');
+
+  // Build payload — only include email/password if actually provided
+  const payload = {
+    fname, lname, dob, gender, phone, address, blood_group, emergency_contact,
+    email:    email    || null,
+    password: password || null,
+  };
+
+  try {
+    const res = await apiRequest('/receptionist/api/register-patient', {
+      method: 'POST',
+      body:   JSON.stringify(payload),
+    });
+
+    const pid = String(res.patient_id).padStart(4, '0');
+    document.getElementById('successMsg').textContent =
+      'Patient registered successfully! Patient ID: PT-' + pid;
+    document.getElementById('successBanner').classList.remove('d-none');
+    document.getElementById('registerForm').reset();
+    clearErrors();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    showToast('Patient PT-' + pid + ' registered!', 'success');
+  } catch(err) {
+    document.getElementById('formError').textContent =
+      'Registration failed — ' + (err?.message || 'please try again.');
+    document.getElementById('formError').classList.remove('d-none');
+  } finally {
+    btn.disabled = false;
+    spinner.classList.add('d-none');
+  }
+});
+
+// Clear password hint when password is typed
+document.getElementById('password').addEventListener('input', function() {
+  const hint = this.nextElementSibling;
+  hint.textContent = 'Only required when email is provided.';
+  hint.classList.remove('text-danger');
+  this.classList.remove('is-invalid');
+});
+</script>
+{% endblock %}

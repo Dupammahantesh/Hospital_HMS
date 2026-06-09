@@ -1,0 +1,167 @@
+<!-- ═══════════════════════════════════════════════════════ DASHBOARD ═══ -->
+<div class="ac-page active" id="page-dashboard">
+  <!-- Date filter for dashboard charts -->
+  <div class="ac-filter mb-3">
+    <label>Date Range</label>
+    <input type="date" id="dash-from">
+    <input type="date" id="dash-to">
+    <button class="btn btn-hms-primary btn-sm" onclick="loadDashboardCharts()">Apply</button>
+    <button class="btn btn-hms-outline btn-sm" onclick="clearDashFilter()">Clear</button>
+    <span id="dash-range-label" class="text-muted" style="font-size:11px;margin-left:8px;">Last 30 Days</span>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card green"><i class="bi bi-currency-rupee kpi-icon"></i>
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value" id="kpi-rev">₹—</div>
+      <div class="kpi-sub">All completed payments</div>
+    </div>
+    <div class="kpi-card blue"><i class="bi bi-receipt kpi-icon"></i>
+      <div class="kpi-label">Total Bills</div>
+      <div class="kpi-value" id="kpi-bills">—</div>
+      <div class="kpi-sub">All billing records</div>
+    </div>
+    <div class="kpi-card amber"><i class="bi bi-hourglass-split kpi-icon"></i>
+      <div class="kpi-label">Pending Bills</div>
+      <div class="kpi-value" id="kpi-pending">—</div>
+      <div class="kpi-sub">Pending + Partial</div>
+    </div>
+    <div class="kpi-card teal"><i class="bi bi-graph-up kpi-icon"></i>
+      <div class="kpi-label">Revenue / Month</div>
+      <div class="kpi-value" id="kpi-revenue-month">—</div>
+      <div class="kpi-sub">Current month</div>
+    </div>
+    <div class="kpi-card purple"><i class="bi bi-people kpi-icon"></i>
+      <div class="kpi-label">Total Patients</div>
+      <div class="kpi-value" id="kpi-patients">—</div>
+    </div>
+    <div class="kpi-card blue"><i class="bi bi-person-badge kpi-icon"></i>
+      <div class="kpi-label">Active Doctors</div>
+      <div class="kpi-value" id="kpi-doctors">—</div>
+    </div>
+    <div class="kpi-card green"><i class="bi bi-building kpi-icon"></i>
+      <div class="kpi-label">Departments</div>
+      <div class="kpi-value" id="kpi-depts">—</div>
+    </div>
+    <div class="kpi-card teal"><i class="bi bi-calendar2-check kpi-icon"></i>
+      <div class="kpi-label">Appts Today</div>
+      <div class="kpi-value" id="kpi-today">—</div>
+    </div>
+  </div>
+
+  <!-- Chart Row 1: Revenue Trend (line, full-width) -->
+  <div class="chart-grid">
+    <div class="chart-card" style="grid-column:span 2">
+      <div class="chart-title">Daily Revenue Trend</div>
+      <div class="chart-sub" id="dash-rev-sub">Completed payments in selected range</div>
+      <div style="position:relative;height:200px"><canvas id="dashRevTrend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Chart Row 2: Bill Status (doughnut) + Payment Method (pie) + Appt Status (bar) -->
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Bill Status Distribution</div>
+      <div class="chart-sub">Paid / Pending / Partial breakdown</div>
+      <div style="position:relative;height:180px"><canvas id="dashBillStatus"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Payment Method Split</div>
+      <div class="chart-sub">Cash vs UPI vs Card</div>
+      <div style="position:relative;height:180px"><canvas id="dashPayMethod"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Appointment Status</div>
+      <div class="chart-sub">Scheduled / Completed / Cancelled</div>
+      <div style="position:relative;height:180px"><canvas id="dashApptStatus"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Chart Row 3: Dept Appointments (h-bar) + Billed vs Paid (grouped bar) -->
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Appointments by Department</div>
+      <div class="chart-sub">In selected range</div>
+      <div style="position:relative;height:200px"><canvas id="dashDeptAppt"></canvas></div>
+    </div>
+    <div class="chart-card" style="grid-column:span 1">
+      <div class="chart-title">Revenue: Billed vs Collected (6 Months)</div>
+      <div class="chart-sub">Identifies collection gap</div>
+      <div style="position:relative;height:200px"><canvas id="dashRevBilled"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Chart Row 4: Doctor Appointments + Audit Log Activity -->
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Top Doctors by Appointments</div>
+      <div class="chart-sub">In selected range</div>
+      <div style="position:relative;height:200px"><canvas id="dashDocAppt"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Audit Log Activity (Last 14 Days)</div>
+      <div class="chart-sub">Key actions per day</div>
+      <div style="position:relative;height:200px"><canvas id="dashAuditBar"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Chart Row 5: Patient Age Groups + Monthly Registrations -->
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Patient Age Group Distribution</div>
+      <div class="chart-sub">All registered patients</div>
+      <div style="position:relative;height:180px"><canvas id="dashAgeGroup"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly New Patients (6 Months)</div>
+      <div class="chart-sub">Registration count per month</div>
+      <div style="position:relative;height:180px"><canvas id="dashMonthlyPat"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top Doctors by Revenue</div>
+      <div class="chart-sub">In selected range</div>
+      <div style="position:relative;height:180px"><canvas id="dashDocRev"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Recent Audit Activity -->
+  <div class="ac-section">Recent Audit Activity</div>
+  <div class="ac-card">
+    <div class="ac-card-header"><i class="bi bi-clock-history text-danger"></i><span class="ac-card-title">Recent system events</span><span class="ac-card-sub">Last 10 entries</span></div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Action</th><th>Entity</th><th>Detail</th></tr></thead>
+          <tbody id="recent-flags-body">
+            <tr><td colspan="6" class="text-center py-4" style="color:#5eada2"><div class="spinner-border spinner-border-sm" style="color:#0d9488"></div> Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick navigation -->
+  <div class="row g-3 mt-1">
+    <div class="col-md-3"><a href="#" onclick="navClick(event,document.querySelector('[onclick*=financial]'),'financial');return false;" class="text-decoration-none">
+      <div class="hms-card text-center p-4"><i class="bi bi-graph-up-arrow fs-2 text-primary mb-2 d-block"></i>
+        <div class="fw-bold" style="color:#134e4a">Financial Audit</div>
+        <div class="text-muted" style="font-size:.78rem">Revenue, Payments, Anomalies</div>
+      </div></a></div>
+    <div class="col-md-3"><a href="#" onclick="navClick(event,document.querySelector('[onclick*=billing]'),'billing');return false;" class="text-decoration-none">
+      <div class="hms-card text-center p-4"><i class="bi bi-receipt fs-2 text-success mb-2 d-block"></i>
+        <div class="fw-bold" style="color:#134e4a">Billing Integrity</div>
+        <div class="text-muted" style="font-size:.78rem">Bill cross-check &amp; flags</div>
+      </div></a></div>
+    <div class="col-md-3"><a href="#" onclick="navClick(event,document.querySelector('[onclick*=payments]'),'payments');return false;" class="text-decoration-none">
+      <div class="hms-card text-center p-4"><i class="bi bi-credit-card-2-front fs-2 text-warning mb-2 d-block"></i>
+        <div class="fw-bold" style="color:#134e4a">Payments</div>
+        <div class="text-muted" style="font-size:.78rem">Transaction verification</div>
+      </div></a></div>
+    <div class="col-md-3"><a href="#" onclick="navClick(event,document.querySelector('[onclick*=analytics]'),'analytics');return false;" class="text-decoration-none">
+      <div class="hms-card text-center p-4"><i class="bi bi-bar-chart-line fs-2 text-danger mb-2 d-block"></i>
+        <div class="fw-bold" style="color:#134e4a">Analytics</div>
+        <div class="text-muted" style="font-size:.78rem">Deep-dive charts</div>
+      </div></a></div>
+  </div>
+</div>

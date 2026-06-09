@@ -1,0 +1,1207 @@
+{% extends "common/base.html" %}
+{% block title %}Auditor Dashboard{% endblock %}
+{% block page_heading %}Auditor Console{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Overview</span>
+<a href="#" class="nav-link active" onclick="navClick(event,this,'dashboard');return false;">
+  <i class="bi bi-grid-1x2-fill"></i> Dashboard
+</a>
+<span class="nav-label">Financial</span>
+<a href="#" class="nav-link" onclick="navClick(event,this,'financial');return false;">
+  <i class="bi bi-graph-up-arrow"></i> Financial Audit
+</a>
+<a href="#" class="nav-link" onclick="navClick(event,this,'billing');return false;">
+  <i class="bi bi-receipt"></i> Billing Integrity
+</a>
+<a href="#" class="nav-link" onclick="navClick(event,this,'payments');return false;">
+  <i class="bi bi-credit-card-2-front"></i> Payments
+</a>
+<span class="nav-label">Clinical</span>
+<a href="#" class="nav-link" onclick="navClick(event,this,'appointments');return false;">
+  <i class="bi bi-calendar2-check"></i> Appointment Audit
+</a>
+<a href="#" class="nav-link" onclick="navClick(event,this,'medical');return false;">
+  <i class="bi bi-file-medical"></i> Medical Compliance
+</a>
+<a href="#" class="nav-link" onclick="navClick(event,this,'doctors');return false;">
+  <i class="bi bi-person-badge"></i> Doctor Analysis
+</a>
+<a href="#" class="nav-link" onclick="navClick(event,this,'surgery');return false;">
+  <i class="bi bi-scissors"></i> Surgery Audit
+</a>
+<span class="nav-label">Facility</span>
+<a href="#" class="nav-link" onclick="navClick(event,this,'rooms');return false;">
+  <i class="bi bi-building"></i> Bed &amp; Room Audit
+</a>
+<a href="#" class="nav-link" onclick="navClick(event,this,'staff');return false;">
+  <i class="bi bi-people"></i> Staff Activity
+</a>
+<span class="nav-label">Compliance</span>
+<a href="#" class="nav-link" onclick="navClick(event,this,'auditlogs');return false;">
+  <i class="bi bi-journal-text"></i> Audit Logs
+</a>
+<!-- <a href="#" class="nav-link" onclick="navClick(event,this,'alerts');return false;">
+  <i class="bi bi-exclamation-triangle"></i> Alert System
+  <span class="badge bg-danger ms-auto" id="alert-badge" style="font-size:.65rem">0</span>
+</a> -->
+<a href="#" class="nav-link" onclick="navClick(event,this,'analytics');return false;">
+  <i class="bi bi-bar-chart-line-fill"></i> Analytics
+</a>
+<!-- <span class="nav-label">Reports</span>
+<a href="/auditor/reports" class="nav-link"><i class="bi bi-file-earmark-bar-graph"></i> View Reports</a>
+<a href="/auditor/billing-reports" class="nav-link"><i class="bi bi-currency-rupee"></i> Billing Reports</a>
+<a href="/auditor/export" class="nav-link"><i class="bi bi-cloud-download"></i> Export Reports</a>
+<a href="/auditor/audit-logs" class="nav-link"><i class="bi bi-archive"></i> Full Audit Trail</a> -->
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ac-page {
+    display: none
+  }
+
+  .ac-page.active {
+    display: block
+  }
+
+  .ac-card {
+    background: #fff;
+    border: 1px solid #e6faf6;
+    border-radius: 12px;
+    box-shadow: 0 2px 16px rgba(13, 148, 136, .08);
+    margin-bottom: 16px;
+    overflow: hidden
+  }
+
+  .ac-card-header {
+    background: #f0fdf9;
+    border-bottom: 1px solid #ccfbf1;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px
+  }
+
+  .ac-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #134e4a
+  }
+
+  .ac-card-sub {
+    font-size: 11px;
+    color: #5eada2;
+    margin-left: auto
+  }
+
+  .ac-card-body {
+    padding: 16px
+  }
+
+  .ac-card-body.no-pad {
+    padding: 0
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px
+  }
+
+  .kpi-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px
+  }
+
+  .kpi-card {
+    background: #fff;
+    border: 1px solid #e6faf6;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(13, 148, 136, .07);
+    padding: 16px;
+    position: relative;
+    overflow: hidden
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px
+  }
+
+  .kpi-card.blue::before {
+    background: #4f8ef7
+  }
+
+  .kpi-card.green::before {
+    background: #16a34a
+  }
+
+  .kpi-card.amber::before {
+    background: #f59e0b
+  }
+
+  .kpi-card.red::before {
+    background: #e5465a
+  }
+
+  .kpi-card.purple::before {
+    background: #8b5cf6
+  }
+
+  .kpi-card.teal::before {
+    background: #0d9488
+  }
+
+  .kpi-label {
+    font-size: 10px;
+    color: #5eada2;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    margin-bottom: 8px;
+    font-weight: 600
+  }
+
+  .kpi-value {
+    font-size: 26px;
+    font-weight: 800;
+    color: #134e4a;
+    line-height: 1
+  }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: #8ac4bc;
+    margin-top: 6px
+  }
+
+  .kpi-icon {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    font-size: 22px;
+    opacity: .15
+  }
+
+  .ac-filter {
+    background: #fff;
+    border: 1px solid #e6faf6;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 14px
+  }
+
+  .ac-filter label {
+    font-size: 11px;
+    color: #5eada2;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em
+  }
+
+  .ac-filter input,
+  .ac-filter select {
+    background: #f0fdf9;
+    border: 1px solid #99f6e4;
+    color: #1a3a37;
+    font-size: 12px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    outline: none
+  }
+
+  .ac-filter input:focus,
+  .ac-filter select:focus {
+    border-color: #0d9488;
+    box-shadow: 0 0 0 .15rem rgba(13, 148, 136, .15)
+  }
+
+  .ac-flag-count {
+    font-size: 11px;
+    color: #e5465a;
+    margin-left: auto;
+    font-weight: 600
+  }
+
+  .ac-table-wrap {
+    overflow-x: auto
+  }
+
+  .ac-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px
+  }
+
+  .ac-table thead th {
+    background: #f0fdf9;
+    padding: 9px 12px;
+    text-align: left;
+    font-size: 10px;
+    color: #0f766e;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    border-bottom: 2px solid #99f6e4;
+    white-space: nowrap
+  }
+
+  .ac-table tbody tr {
+    border-bottom: 1px solid #f0fdf9
+  }
+
+  .ac-table tbody tr:last-child {
+    border-bottom: none
+  }
+
+  .ac-table tbody tr:hover {
+    background: #f0fdf9
+  }
+
+  .ac-table tbody td {
+    padding: 8px 12px;
+    color: #1a3a37;
+    vertical-align: middle
+  }
+
+  .ac-table tbody tr.flag-row td:first-child {
+    border-left: 3px solid #e5465a
+  }
+
+  .ac-table tbody tr.flag-row {
+    background: rgba(229, 70, 90, .03)
+  }
+
+  .cell-flag {
+    color: #e5465a !important;
+    font-weight: 700
+  }
+
+  .cell-mono {
+    font-family: 'Courier New', monospace;
+    font-size: 11px
+  }
+
+  .sb {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap
+  }
+
+  .sb-green {
+    background: #d1fae5;
+    color: #16a34a
+  }
+
+  .sb-amber {
+    background: #fff3cd;
+    color: #b45309
+  }
+
+  .sb-red {
+    background: #fee2e2;
+    color: #dc2626
+  }
+
+  .sb-blue {
+    background: #dbeafe;
+    color: #1d4ed8
+  }
+
+  .sb-purple {
+    background: #ede9fe;
+    color: #7c3aed
+  }
+
+  .sb-teal {
+    background: #ccfbf1;
+    color: #0f766e
+  }
+
+  .sb-gray {
+    background: #f1f5f9;
+    color: #64748b
+  }
+
+  .alert-item {
+    background: #fff;
+    border: 1px solid #e6faf6;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+    transition: box-shadow .15s
+  }
+
+  .alert-item:hover {
+    box-shadow: 0 4px 16px rgba(13, 148, 136, .12)
+  }
+
+  .alert-item.critical {
+    border-left: 4px solid #e5465a;
+    background: rgba(229, 70, 90, .02)
+  }
+
+  .alert-item.warning {
+    border-left: 4px solid #f59e0b;
+    background: rgba(245, 158, 11, .02)
+  }
+
+  .alert-item.info {
+    border-left: 4px solid #4f8ef7;
+    background: rgba(79, 142, 247, .02)
+  }
+
+  .alert-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0
+  }
+
+  .alert-icon.critical {
+    background: #fee2e2
+  }
+
+  .alert-icon.warning {
+    background: #fff3cd
+  }
+
+  .alert-icon.info {
+    background: #dbeafe
+  }
+
+  .alert-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #134e4a;
+    margin-bottom: 3px
+  }
+
+  .alert-desc {
+    font-size: 12px;
+    color: #5eada2
+  }
+
+  .alert-meta {
+    font-size: 10px;
+    color: #8ac4bc;
+    margin-top: 5px;
+    font-family: 'Courier New', monospace
+  }
+
+  .user-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #f0fdf9
+  }
+
+  .user-row:last-child {
+    border-bottom: none
+  }
+
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0
+  }
+
+  .user-bar {
+    flex: 1;
+    height: 4px;
+    background: #f0fdf9;
+    border-radius: 2px
+  }
+
+  .user-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .8s
+  }
+
+  .user-count {
+    font-size: 11px;
+    color: #5eada2;
+    min-width: 28px;
+    text-align: right
+  }
+
+  .ac-pagination {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-top: 1px solid #f0fdf9;
+    flex-wrap: wrap
+  }
+
+  .ac-page-btn {
+    background: #f0fdf9;
+    border: 1px solid #ccfbf1;
+    color: #0f766e;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s
+  }
+
+  .ac-page-btn:hover,
+  .ac-page-btn.active {
+    background: #0d9488;
+    color: #fff;
+    border-color: #0d9488
+  }
+
+  .ac-page-btn:disabled {
+    opacity: .4;
+    cursor: not-allowed
+  }
+
+  .ac-page-info {
+    font-size: 11px;
+    color: #8ac4bc;
+    margin-left: auto
+  }
+
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px
+  }
+
+  .chart-card {
+    background: #fff;
+    border: 1px solid #e6faf6;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(13, 148, 136, .06)
+  }
+
+  .chart-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #134e4a;
+    margin-bottom: 2px
+  }
+
+  .chart-sub {
+    font-size: 11px;
+    color: #8ac4bc;
+    margin-bottom: 14px
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px
+  }
+
+  .three-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px
+  }
+
+  @media(max-width:900px) {
+
+    .two-col,
+    .three-col {
+      grid-template-columns: 1fr
+    }
+
+    .kpi-grid-4 {
+      grid-template-columns: repeat(2, 1fr)
+    }
+  }
+
+  .ac-section {
+    font-size: 11px;
+    color: #5eada2;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    font-weight: 700;
+    padding: 14px 0 8px;
+    border-top: 1px solid #e6faf6;
+    margin-top: 16px
+  }
+
+  .ac-section:first-child {
+    border-top: none;
+    padding-top: 0
+  }
+
+  .live-time-badge {
+    background: #f0fdf9;
+    border: 1px solid #99f6e4;
+    color: #0f766e;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-family: 'Courier New', monospace;
+    font-weight: 600
+  }
+
+  .occupancy-bar {
+    height: 10px;
+    background: #f0fdf9;
+    border-radius: 5px;
+    overflow: hidden;
+    margin-top: 6px
+  }
+
+  .occupancy-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 1s
+  }
+
+  .stat-inline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0fdf9;
+    font-size: 12px
+  }
+
+  .stat-inline:last-child {
+    border-bottom: none
+  }
+
+  .compliance-ring {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 0
+  }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top bar -->
+<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+  <!-- <span class="live-time-badge" id="live-time">--:--:--</span> -->
+  <span id="alerts-topbar"
+    style="background:#fee2e2;color:#dc2626;font-size:.72rem;padding:4px 10px;border-radius:20px;font-weight:700;">⚠ 0
+    Alerts</span>
+  <button class="btn btn-hms-outline btn-sm" onclick="refreshAll()"><i class="bi bi-arrow-clockwise"></i>
+    Refresh</button>
+  <span style="font-size:11px;color:#8ac4bc;margin-left:auto" id="last-refresh"></span>
+</div>
+
+{% include "auditor/pages/page_dashboard.html" %}
+{% include "auditor/pages/page_financial.html" %}
+{% include "auditor/pages/page_billing.html" %}
+{% include "auditor/pages/page_payments.html" %}
+{% include "auditor/pages/page_appointments.html" %}
+{% include "auditor/pages/page_medical.html" %}
+{% include "auditor/pages/page_doctors.html" %}
+{% include "auditor/pages/page_surgery.html" %}
+{% include "auditor/pages/page_rooms.html" %}
+{% include "auditor/pages/page_staff.html" %}
+{% include "auditor/pages/page_auditlogs.html" %}
+{% include "auditor/pages/page_alerts.html" %}
+{% include "auditor/pages/page_analytics.html" %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // ─── NAV ──────────────────────────────────────────────────────────────────────
+  const _loaded = {};
+  function navClick(e, el, pageId) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    document.querySelectorAll('#sidebar .nav-link').forEach(a => a.classList.remove('active'));
+    if (el) el.classList.add('active');
+    document.querySelectorAll('.ac-page').forEach(p => p.classList.remove('active'));
+    const page = document.getElementById('page-' + pageId);
+    if (page) page.classList.add('active');
+    const titles = {
+      dashboard: 'Auditor Console', financial: 'Financial Audit', billing: 'Billing Integrity',
+      payments: 'Payment Verification', appointments: 'Appointment Audit', medical: 'Medical Compliance',
+      doctors: 'Doctor Analysis', surgery: 'Surgery Audit', rooms: 'Bed & Room Utilization',
+      staff: 'Staff Activity', auditlogs: 'Audit Logs', alerts: 'Alert System', analytics: 'Analytics'
+    };
+    try { const h = document.querySelector('.page-heading'); if (h) h.textContent = titles[pageId] || pageId; } catch (e) { }
+    const loaders = {
+      financial: () => loadFinancial(),
+      billing: () => { loadBillingTable(1); loadApptCrosscheck(); },
+      payments: () => loadPaymentTable(1),
+      appointments: () => loadAppointmentAudit(),
+      medical: () => loadMedicalCompliance(),
+      doctors: () => loadDoctorTable(),
+      surgery: () => loadSurgeryAudit(),
+      rooms: () => loadRoomAudit(),
+      staff: () => loadStaffActivity(),
+      auditlogs: () => loadLogTable(1),
+      alerts: () => loadAlerts(),
+      analytics: () => { loadAnalyticsCharts(); loadEnhancedAnalytics(); },
+    };
+    if (!_loaded[pageId] && loaders[pageId]) {
+      _loaded[pageId] = true;
+      loaders[pageId]();
+    }
+    return false;
+  }
+
+  // ─── HELPERS ──────────────────────────────────────────────────────────────────
+  function fmtAmt(n) { if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + 'L'; return '₹' + parseFloat(n).toLocaleString('en-IN'); }
+  function sbBadge(s) { const m = { Paid: 'green', Completed: 'green', Active: 'green', Partial: 'amber', Pending: 'amber', Scheduled: 'blue', Overdue: 'red', Failed: 'red', Refunded: 'purple', Cash: 'teal', Card: 'blue', UPI: 'purple', Insurance: 'amber', 'No-Show': 'red', Cancelled: 'gray' }; return `<span class="sb sb-${m[s] || 'gray'}">${s}</span>`; }
+  function actionBadge(a) { const m = { DELETE: 'red', UPDATE: 'amber', CREATE: 'green', LOGIN: 'blue', EXPORT: 'purple', VIEW: 'gray' }; return `<span class="sb sb-${m[a] || 'gray'}">${a}</span>`; }
+  function riskBadge(r) { const m = { High: 'red', Medium: 'amber', Low: 'green' }; return `<span class="sb sb-${m[r] || 'gray'}">${r}</span>`; }
+  function roleBadge(r) { const m = { Admin: 'red', Receptionist: 'blue', Doctor: 'green', Auditor: 'purple' }; return `<span class="sb sb-${m[r] || 'gray'}">${r}</span>`; }
+  function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+  function spinner(cols) { return `<tr><td colspan="${cols}" class="text-center py-4" style="color:#5eada2"><div class="spinner-border spinner-border-sm" style="color:#0d9488"></div> Loading…</td></tr>`; }
+  function noData(cols, msg = 'No data found') { return `<tr><td colspan="${cols}" class="text-center py-3" style="color:#5eada2">${msg}</td></tr>`; }
+
+  // ─── CHART REGISTRY ───────────────────────────────────────────────────────────
+  const _charts = {};
+  function safeChart(id, cfg) {
+    if (_charts[id]) _charts[id].destroy();
+    const el = document.getElementById(id); if (!el) return;
+    _charts[id] = new Chart(el, cfg); return _charts[id];
+  }
+  const COLORS = ['#4f8ef7', '#16a34a', '#8b5cf6', '#f59e0b', '#e5465a', '#0d9488', '#f97316', '#06b6d4'];
+  const BASE_OPT = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: 'rgba(13,148,136,.06)' }, ticks: { color: '#8ac4bc', font: { size: 10 } } }, y: { grid: { color: 'rgba(13,148,136,.06)' }, ticks: { color: '#8ac4bc', font: { size: 10 } } } } };
+  const PIE_OPT = { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, color: '#5eada2' } } } };
+
+  // ─── PAGINATION ───────────────────────────────────────────────────────────────
+  // Pagination registry: maps containerId -> callback function
+  const _paginationCbs = {};
+  function renderPagination(cid, cur, total, cb) {
+    const el = document.getElementById(cid); if (!el) return;
+    _paginationCbs[cid] = cb;
+    let h = '<button class="ac-page-btn"' + (cur <= 1 ? ' disabled' : '') + ' onclick="_paginationCbs[\''+cid+'\'](' + (cur - 1) + ')">← Prev</button>';
+    for (let i = Math.max(1, cur - 2); i <= Math.min(total, cur + 2); i++) {
+      h += '<button class="ac-page-btn' + (i === cur ? ' active' : '') + '" onclick="_paginationCbs[\''+cid+'\'](' + i + ')">' + i + '</button>';
+    }
+    h += '<button class="ac-page-btn"' + (cur >= total ? ' disabled' : '') + ' onclick="_paginationCbs[\''+cid+'\'](' + (cur + 1) + ')">Next →</button>';
+    h += '<span class="ac-page-info">' + cur + ' / ' + total + '</span>';
+    el.innerHTML = h;
+  }
+
+  // ─────────────────────────────────────────────────────── DASHBOARD LOAD ───────
+  async function loadDashboard() {
+    try {
+      const d = await (await fetch('/api/auditor/dashboard')).json();
+      document.getElementById('kpi-bills').textContent = d.total_bills || 0;
+      document.getElementById('kpi-rev').textContent = fmtAmt(d.total_revenue || 0);
+      document.getElementById('kpi-pending').textContent = d.pending_bills || 0;
+      document.getElementById('kpi-revenue-month').textContent = fmtAmt(d.revenue_month || 0);
+      document.getElementById('kpi-patients').textContent = d.total_patients || 0;
+      document.getElementById('kpi-doctors').textContent = d.total_doctors || 0;
+      document.getElementById('kpi-depts').textContent = d.total_depts || 0;
+      document.getElementById('kpi-today').textContent = d.appts_today || 0;
+      const body = document.getElementById('recent-flags-body');
+      body.innerHTML = (d.recent_logs || []).length ? d.recent_logs.map(l => `
+      <tr class="${l.action === 'DELETE' ? 'flag-row' : ''}">
+        <td class="cell-mono" style="font-size:11px">${l.timestamp}</td>
+        <td style="font-weight:600">${l.user_name}</td><td>${roleBadge(l.role)}</td>
+        <td>${actionBadge(l.action)}</td><td class="cell-mono">${l.entity}</td>
+        <td style="color:#5eada2;font-size:11px">${l.detail}</td>
+        <td>${l.action === 'DELETE' ? riskBadge('High') : riskBadge('Low')}</td>
+      </tr>`).join('') : noData(7, 'No recent audit logs');
+      safeChart('revTrend', { type: 'line', data: { labels: d.trend_labels || [], datasets: [{ label: 'Revenue (₹)', data: d.trend_data || [], borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.07)', tension: .4, fill: true, borderWidth: 2, pointRadius: 2 }] }, options: { ...BASE_OPT, scales: { x: BASE_OPT.scales.x, y: { ...BASE_OPT.scales.y, ticks: { color: '#8ac4bc', font: { size: 10 }, callback: v => '₹' + (v / 1000).toFixed(0) + 'k' } } } } });
+      safeChart('auditChart', { type: 'bar', data: { labels: d.audit_labels || [], datasets: [{ data: d.audit_counts || [], backgroundColor: 'rgba(13,148,136,.65)', borderWidth: 0 }] }, options: BASE_OPT });
+      safeChart('payMethodChart', { type: 'doughnut', data: { labels: d.pay_method_labels || [], datasets: [{ data: d.pay_method_counts || [], backgroundColor: COLORS, borderColor: '#fff', borderWidth: 3 }] }, options: PIE_OPT });
+      if ((d.dept_labels || []).length > 0)
+        safeChart('deptChart', { type: 'bar', data: { labels: d.dept_labels, datasets: [{ data: d.dept_counts, backgroundColor: COLORS, borderWidth: 0 }] }, options: BASE_OPT });
+    } catch (err) { console.error('Dashboard err:', err); }
+  }
+
+  // ──────────────────────────────────────────────── FINANCIAL AUDIT LOAD ────────
+  async function loadFinancial() {
+    try {
+      const [d, br] = await Promise.all([
+        fetch('/api/auditor/financial-summary').then(r => r.json()),
+        fetch('/api/auditor/billing-reports').then(r => r.json())
+      ]);
+
+      const rev = d.total_revenue || 0;
+      const pen = d.pending_balance || 0;
+      const totalBilled = rev + pen;
+      const collectedPct = totalBilled > 0 ? Math.round(rev / totalBilled * 100) : 0;
+
+      document.getElementById('fin-total-rev').textContent  = fmtAmt(rev);
+      document.getElementById('fin-pending').textContent    = fmtAmt(pen);
+      document.getElementById('fin-month-rev').textContent  = fmtAmt(d.revenue_month || 0);
+      document.getElementById('fin-overpay').textContent    = d.overpayments   || 0;
+      document.getElementById('fin-inconsist').textContent  = d.inconsistencies || 0;
+      document.getElementById('fin-coll-rate').textContent  = collectedPct + '%';
+
+      // Monthly Revenue Line Chart
+      safeChart('finMonthlyChart', {
+        type: 'line',
+        data: {
+          labels: d.monthly_labels || [],
+          datasets: [{
+            label: 'Revenue (₹)', data: d.monthly_data || [],
+            borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.07)',
+            tension: .4, fill: true, borderWidth: 2, pointRadius: 4,
+            pointBackgroundColor: '#16a34a'
+          }]
+        },
+        options: { ...BASE_OPT, scales: { x: BASE_OPT.scales.x,
+          y: { ...BASE_OPT.scales.y, ticks: { color: '#8ac4bc', font: { size: 10 },
+            callback: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0) + 'k' : v) } } } }
+      });
+
+      // Bill Status Doughnut
+      const bsColors = { Paid: '#16a34a', Pending: '#f59e0b', Partial: '#4f8ef7', Unknown: '#8b5cf6' };
+      safeChart('finStatusChart', {
+        type: 'doughnut',
+        data: {
+          labels: d.status_labels || [],
+          datasets: [{ data: d.status_counts || [],
+            backgroundColor: (d.status_labels||[]).map(l => bsColors[l] || '#8b5cf6'),
+            borderColor: '#fff', borderWidth: 3 }]
+        },
+        options: PIE_OPT
+      });
+
+      // Collection Efficiency panel
+      document.getElementById('fin-breakdown').innerHTML = `
+        <div class="stat-inline"><span>Total Billed</span><strong style="color:#4f8ef7">${fmtAmt(totalBilled)}</strong></div>
+        <div class="stat-inline"><span>Collected</span><strong style="color:#16a34a">${fmtAmt(rev)}</strong></div>
+        <div class="stat-inline"><span>Outstanding</span><strong style="color:#f59e0b">${fmtAmt(pen)}</strong></div>
+        <div class="occupancy-bar mt-2">
+          <div class="occupancy-fill" style="width:${collectedPct}%;background:#16a34a"></div>
+        </div>
+        <div style="font-size:11px;color:#5eada2;margin-top:4px">Collection Rate: <strong style="color:#0d9488">${collectedPct}%</strong></div>
+        <div class="stat-inline mt-3"><span>Overpayments</span><strong style="color:#e5465a">${d.overpayments||0} bills</strong></div>
+        <div class="stat-inline"><span>Mismatches</span><strong style="color:#e5465a">${d.inconsistencies||0} bills</strong></div>`;
+
+      // Department Revenue Table
+      const deptBody = document.getElementById('fin-dept-body');
+      if (deptBody) {
+        const deptRows = br.dept_revenue || [];
+        deptBody.innerHTML = deptRows.length
+          ? deptRows.map((r, i) => `<tr>
+              <td style="color:#5eada2">${i+1}</td>
+              <td style="font-weight:600">${r.dept}</td>
+              <td>${r.bills}</td>
+              <td style="color:#16a34a;font-weight:700">₹${r.revenue}</td>
+              <td><span class="sb sb-green">Active</span></td>
+            </tr>`).join('')
+          : '<tr><td colspan="5" class="text-center py-3" style="color:#5eada2">No department data</td></tr>';
+      }
+
+      // Anomaly bills (overpayments + mismatches)
+      const anomBody = document.getElementById('fin-anomaly-body');
+      if (anomBody) {
+        const anomalies = [];
+        if (d.overpayments > 0)   anomalies.push({ type: 'Overpayment',    count: d.overpayments });
+        if (d.inconsistencies > 0) anomalies.push({ type: 'Amount Mismatch', count: d.inconsistencies });
+        anomBody.innerHTML = anomalies.length
+          ? anomalies.map(a => `<tr>
+              <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+              <td><span class="sb sb-red">${a.type} (${a.count} bills)</span></td>
+            </tr>`).join('')
+          : '<tr><td colspan="6" class="text-center py-3" style="color:#16a34a">✓ No anomalies detected</td></tr>';
+      }
+
+    } catch(err) { console.error('Financial load error:', err); }
+  }
+
+  // ──────────────────────────────────────────────────── BILLING TABLE LOAD ──────
+  async function loadBillingTable(page) {
+    const status = document.getElementById('bill-status-filter')?.value || '';
+    const patient = document.getElementById('bill-patient-filter')?.value || '';
+    const from = document.getElementById('bill-from')?.value || '';
+    const to = document.getElementById('bill-to')?.value || '';
+    document.getElementById('billing-body').innerHTML = spinner(10);
+    const d = await (await fetch(`/api/auditor/bills?page=${page}&status=${status}&patient=${patient}&date_from=${from}&date_to=${to}`)).json();
+    document.getElementById('billing-count').textContent = `${d.total} records`;
+    let fc = 0;
+    document.getElementById('billing-body').innerHTML = (d.items || []).map(b => {
+      const hf = b.flags.length > 0; if (hf) fc++;
+      const fh = b.flags.length ? b.flags.map(f => `<span class="sb sb-red" style="font-size:9px">${f}</span>`).join(' ') : '<span class="sb sb-green" style="font-size:9px">OK</span>';
+      return `<tr class="${hf ? 'flag-row' : ''}"><td class="cell-mono">${b.bill_id}</td><td>${b.patient}</td><td class="cell-mono">${b.appt_id || '<span class="cell-flag">NULL</span>'}</td><td class="cell-mono">${fmtAmt(b.total)}</td><td class="cell-mono">${fmtAmt(b.paid)}</td><td class="cell-mono ${b.balance > 0 ? 'cell-flag' : ''}">${fmtAmt(b.balance)}</td><td>${sbBadge(b.status)}</td><td style="font-size:11px">${b.created_by}</td><td class="cell-mono" style="font-size:11px">${b.created_at}</td><td>${fh}</td></tr>`;
+    }).join('') || noData(10);
+    document.getElementById('billing-flag-count').textContent = fc ? `⚠ ${fc} flagged` : '';
+    renderPagination('billing-pagination', page, d.total_pages, loadBillingTable);
+  }
+  function clearBillingFilter() { ['bill-status-filter', 'bill-patient-filter', 'bill-from', 'bill-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); loadBillingTable(1); }
+
+  // ──────────────────────────────────────────────── APPT CROSSCHECK ─────────────
+  async function loadApptCrosscheck(page_a, page_b) {
+    page_a = page_a || 1; page_b = page_b || 1;
+    const d = await (await fetch('/api/auditor/appointments/crosscheck?page_a=' + page_a + '&page_b=' + page_b)).json();
+    document.getElementById('appt-no-bill-count').textContent = (d.total_a || 0) + ' found';
+    document.getElementById('appt-no-bill-body').innerHTML = (d.appts_no_bill || []).map(a =>
+      '<tr class="flag-row"><td class="cell-mono">' + a.appt_id + '</td><td>' + a.patient + '</td><td style="font-size:11px">' + a.doctor + '</td><td class="cell-mono">' + a.date + '</td><td class="cell-mono">' + fmtAmt(a.amount) + '</td></tr>'
+    ).join('') || noData(5, 'No issues found ✓');
+    renderPagination('crosscheck-a-pagination', page_a, d.total_pages_a || 1, function(p) { loadApptCrosscheck(p, page_b); });
+    document.getElementById('bill-no-appt-count').textContent = (d.total_b || 0) + ' found';
+    document.getElementById('bill-no-appt-body').innerHTML = (d.bills_no_appt || []).map(b =>
+      '<tr class="flag-row"><td class="cell-mono">' + b.bill_id + '</td><td>' + b.patient + '</td><td class="cell-mono">' + fmtAmt(b.total) + '</td><td>' + sbBadge(b.status) + '</td></tr>'
+    ).join('') || noData(4, 'No issues found ✓');
+    renderPagination('crosscheck-b-pagination', page_b, d.total_pages_b || 1, function(p) { loadApptCrosscheck(page_a, p); });
+  }
+
+  // ──────────────────────────────────────────── PAYMENT TABLE LOAD ──────────────
+  async function loadPaymentTable(page) {
+    const method = document.getElementById('pay-method-filter')?.value || '';
+    const status = document.getElementById('pay-status-filter')?.value || '';
+    const from = document.getElementById('pay-from')?.value || '';
+    const to = document.getElementById('pay-to')?.value || '';
+    document.getElementById('payment-body').innerHTML = spinner(8);
+    const d = await (await fetch(`/api/auditor/payments?page=${page}&method=${method}&status=${status}&date_from=${from}&date_to=${to}`)).json();
+    document.getElementById('payment-count').textContent = `${d.total} records`;
+    let fc = 0;
+    document.getElementById('payment-body').innerHTML = (d.items || []).map(p => {
+      const hf = p.flags.length > 0; if (hf) fc++;
+      const fh = p.flags.length ? p.flags.map(f => `<span class="sb sb-${f.includes('Dup') ? 'red' : 'amber'}" style="font-size:9px">${f}</span>`).join(' ') : '<span class="sb sb-green" style="font-size:9px">OK</span>';
+      return `<tr class="${hf ? 'flag-row' : ''}"><td class="cell-mono">${p.pay_id}</td><td class="cell-mono">${p.bill_id || '<span class="cell-flag">NULL</span>'}</td><td class="cell-mono">${fmtAmt(p.amount)}</td><td>${sbBadge(p.method)}</td><td class="cell-mono" style="font-size:10px">${p.txn_id}</td><td>${sbBadge(p.status)}</td><td class="cell-mono" style="font-size:11px">${p.paid_at}</td><td>${fh}</td></tr>`;
+    }).join('') || noData(8);
+    document.getElementById('payment-flag-count').textContent = fc ? `⚠ ${fc} flagged` : '';
+    renderPagination('payment-pagination', page, d.total_pages, loadPaymentTable);
+  }
+
+  // ─────────────────────────────────────── APPOINTMENT AUDIT LOAD ───────────────
+  async function loadAppointmentAudit(page_w) {
+    page_w = page_w || 1;
+    const d = await (await fetch('/api/auditor/appointment-audit?page_w=' + page_w)).json();
+    document.getElementById('appt-total').textContent = d.total || 0;
+    document.getElementById('appt-completed').textContent = d.completed || 0;
+    document.getElementById('appt-scheduled').textContent = d.scheduled || 0;
+    document.getElementById('appt-cancelled').textContent = d.cancelled || 0;
+    document.getElementById('appt-noshow').textContent = d.no_show || 0;
+    if (page_w === 1) {
+      safeChart('apptDailyChart', { type: 'line', data: { labels: d.daily_labels || [], datasets: [{ label: 'Appointments', data: d.daily_data || [], borderColor: '#4f8ef7', backgroundColor: 'rgba(79,142,247,.07)', tension: .4, fill: true, borderWidth: 2, pointRadius: 3 }] }, options: BASE_OPT });
+      safeChart('apptStatusChart', { type: 'doughnut', data: { labels: d.status_labels || [], datasets: [{ data: d.status_counts || [], backgroundColor: ['#16a34a', '#4f8ef7', '#f59e0b', '#e5465a', '#8b5cf6'], borderColor: '#fff', borderWidth: 3 }] }, options: PIE_OPT });
+    }
+    document.getElementById('appt-workload-body').innerHTML = (d.workload || []).map(r =>
+      '<tr><td style="font-weight:700;font-size:12px">' + r.name + '</td>' +
+      '<td class="cell-mono">' + r.total + '</td><td class="cell-mono">' + r.completed + '</td>' +
+      '<td class="cell-mono ' + (r.no_show > 0 ? 'cell-flag' : '') + '">' + r.no_show + '</td>' +
+      '<td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;background:#f0fdf9;border-radius:2px"><div style="width:' + r.completion_pct + '%;height:100%;background:#0d9488;border-radius:2px"></div></div><span class="cell-mono">' + r.completion_pct + '%</span></div></td></tr>'
+    ).join('') || noData(5, 'No appointments this month');
+    renderPagination('appt-workload-pagination', page_w, d.total_pages_w || 1, loadAppointmentAudit);
+  }
+
+  // ───────────────────────────────────── MEDICAL COMPLIANCE LOAD ────────────────
+  async function loadMedicalCompliance(page) {
+    page = page || 1;
+    const d = await (await fetch('/api/auditor/medical-compliance?page=' + page)).json();
+    document.getElementById('med-total').textContent = d.total_records || 0;
+    document.getElementById('med-no-diag').textContent = d.missing_diagnosis || 0;
+    document.getElementById('med-no-rx').textContent = d.missing_prescription || 0;
+    document.getElementById('med-no-tx').textContent = d.missing_treatment || 0;
+    document.getElementById('med-followup').textContent = d.followup_due || 0;
+    document.getElementById('med-incomplete-count').textContent = (d.total_inc || 0) + ' found';
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById('med-body').innerHTML = (d.incomplete_records || []).map(r =>
+      '<tr class="flag-row"><td class="cell-mono">' + r.record_id + '</td><td>' + r.patient + '</td>' +
+      '<td style="font-size:11px">' + r.doctor + '</td><td class="cell-mono">' + r.visit_date + '</td>' +
+      '<td>' + r.missing.map(m => '<span class="sb sb-red" style="font-size:9px">' + m + '</span>').join(' ') + '</td>' +
+      '<td>' + (r.followup ? '<span class="sb sb-amber">Required</span>' : '<span class="sb sb-gray">No</span>') + '</td>' +
+      '<td class="cell-mono ' + (r.followup && r.next_visit < today ? 'cell-flag' : '') + '">' + r.next_visit + '</td></tr>'
+    ).join('') || noData(7, 'All records complete ✓');
+    renderPagination('med-pagination', page, d.total_pages_inc || 1, loadMedicalCompliance);
+  }
+
+  // ────────────────────────────────────────────── DOCTOR TABLE LOAD ─────────────
+  async function loadDoctorTable(page) {
+    page = page || 1;
+    const dept = document.getElementById('doc-dept-filter')?.value || '';
+    const from = document.getElementById('doc-from')?.value || '';
+    const to = document.getElementById('doc-to')?.value || '';
+    document.getElementById('doctor-body').innerHTML = spinner(7);
+    const d = await (await fetch('/api/auditor/doctors?dept=' + dept + '&date_from=' + from + '&date_to=' + to + '&page=' + page)).json();
+    document.getElementById('doctor-body').innerHTML = (d.doctors || []).map(r =>
+      '<tr><td style="font-weight:700">' + r.name + '</td><td><span class="sb sb-teal">' + r.dept + '</span></td>' +
+      '<td class="cell-mono">' + r.total + '</td><td class="cell-mono">' + r.completed + '</td>' +
+      '<td class="cell-mono">' + fmtAmt(r.revenue) + '</td>' +
+      '<td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:4px;background:#f0fdf9;border-radius:2px"><div style="width:' + r.pct + '%;height:100%;background:#0d9488;border-radius:2px"></div></div><span class="cell-mono">' + r.pct + '%</span></div></td>' +
+      '<td class="cell-mono">' + fmtAmt(r.avg) + '</td></tr>'
+    ).join('') || noData(7);
+    renderPagination('doctor-pagination', page, d.total_pages || 1, loadDoctorTable);
+  }
+
+  // ────────────────────────────────────────────── SURGERY AUDIT LOAD ────────────
+  async function loadSurgeryAudit(page) {
+    page = page || 1;
+    const d = await (await fetch('/api/auditor/surgery-audit?page=' + page)).json();
+    document.getElementById('surg-total').textContent = d.total || 0;
+    document.getElementById('surg-completed').textContent = d.completed || 0;
+    document.getElementById('surg-no-cost').textContent = d.missing_cost || 0;
+    document.getElementById('surg-no-nurse').textContent = d.missing_nurse || 0;
+    document.getElementById('surg-no-helper').textContent = d.missing_helper || 0;
+    const flagged = (d.surgeries || []).filter(s => s.flags.length > 0).length;
+    document.getElementById('surg-flag-count').textContent = flagged ? '⚠ ' + flagged + ' flagged' : '';
+    document.getElementById('surgery-body').innerHTML = (d.surgeries || []).map(s => {
+      const hf = s.flags.length > 0;
+      const fh = s.flags.length ? s.flags.map(f => '<span class="sb sb-red" style="font-size:9px">' + f + '</span>').join(' ') : '<span class="sb sb-green" style="font-size:9px">OK</span>';
+      return '<tr class="' + (hf ? 'flag-row' : '') + '"><td class="cell-mono">' + s.surgery_id + '</td><td>' + s.patient + '</td><td style="font-size:11px">' + s.surgeon + '</td><td><span class="sb sb-teal" style="font-size:9px">' + s.type + '</span></td><td class="cell-mono">' + s.date + '</td><td>' + sbBadge(s.status) + '</td><td class="cell-mono ' + (s.cost === 0 ? 'cell-flag' : '') + '">' + fmtAmt(s.cost) + '</td><td class="cell-mono">' + (s.duration_min !== null ? s.duration_min + 'm' : '—') + '</td><td>' + fh + '</td></tr>';
+    }).join('') || noData(9);
+    renderPagination('surgery-pagination', page, d.total_pages_surg || 1, loadSurgeryAudit);
+    if (page === 1) {
+      if ((d.type_labels || []).length > 0)
+        safeChart('surgTypeChart', { type: 'doughnut', data: { labels: d.type_labels, datasets: [{ data: d.type_counts, backgroundColor: COLORS, borderColor: '#fff', borderWidth: 3 }] }, options: PIE_OPT });
+      if ((d.monthly_labels || []).length > 0)
+        safeChart('surgMonthlyChart', { type: 'bar', data: { labels: d.monthly_labels, datasets: [{ label: 'Surgeries', data: d.monthly_data, backgroundColor: 'rgba(139,92,246,.65)', borderWidth: 0 }] }, options: BASE_OPT });
+    }
+  }
+
+  // ────────────────────────────────────────────── ROOM AUDIT LOAD ───────────────
+  async function loadRoomAudit(page) {
+    page = page || 1;
+    const d = await (await fetch('/api/auditor/rooms?page=' + page)).json();
+    document.getElementById('room-total').textContent = d.total_rooms || 0;
+    document.getElementById('room-occupied').textContent = d.occupied_rooms || 0;
+    document.getElementById('room-pct').textContent = (d.room_occupancy_pct || 0) + '%';
+    document.getElementById('room-bar').style.width = (d.room_occupancy_pct || 0) + '%';
+    document.getElementById('room-missing-discharge').textContent = d.missing_discharge_rooms || 0;
+    document.getElementById('bed-total').textContent = d.total_beds || 0;
+    document.getElementById('bed-occupied').textContent = d.occupied_beds || 0;
+    document.getElementById('bed-pct').textContent = (d.bed_occupancy_pct || 0) + '%';
+    document.getElementById('bed-bar').style.width = (d.bed_occupancy_pct || 0) + '%';
+    document.getElementById('bed-missing-discharge').textContent = d.missing_discharge_beds || 0;
+    const mm = (d.rooms || []).filter(r => r.mismatch || r.missing_discharge).length;
+    document.getElementById('room-mismatch-count').textContent = mm + ' issues found';
+    document.getElementById('room-body').innerHTML = (d.rooms || []).map(r => {
+      const isFlag = r.mismatch || r.missing_discharge;
+      const statusCell = r.missing_discharge ? '<span class="sb sb-red">No Discharge</span>' : r.mismatch ? '<span class="sb sb-amber">Mismatch</span>' : '<span class="sb sb-green">OK</span>';
+      return '<tr class="' + (isFlag ? 'flag-row' : '') + '"><td>' + r.patient + '</td><td>' + (r.type === 'Room' ? '<span class="sb sb-blue">Room</span>' : '<span class="sb sb-purple">Bed</span>') + '</td><td class="cell-mono">' + r.no + '</td><td class="cell-mono">' + r.admission + '</td><td class="cell-mono ' + (r.missing_discharge ? 'cell-flag' : '') + '">' + r.discharge + '</td><td class="cell-mono">' + fmtAmt(r.charge_amt) + '</td><td class="cell-mono ' + (r.mismatch ? 'cell-flag' : '') + '">' + fmtAmt(r.bill_amt) + '</td><td>' + statusCell + '</td></tr>';
+    }).join('') || noData(8);
+    renderPagination('room-pagination', page, d.total_pages || 1, loadRoomAudit);
+    if (page === 1 && (d.trend_labels || []).length > 0)
+      safeChart('admitDischargeChart', { type: 'bar', data: { labels: d.trend_labels, datasets: [{ label: 'Admissions', data: d.admit_data || [], backgroundColor: 'rgba(79,142,247,.7)', borderWidth: 0 }, { label: 'Discharges', data: d.discharge_data || [], backgroundColor: 'rgba(22,163,74,.65)', borderWidth: 0 }] }, options: { ...BASE_OPT, plugins: { legend: { display: true, labels: { color: '#5eada2', font: { size: 11 } } } } } });
+  }
+
+  // ────────────────────────────────────────────── STAFF ACTIVITY LOAD ───────────
+  async function loadStaffActivity(page) {
+    page = page || 1;
+    const d = await (await fetch('/api/auditor/staff-activity?page=' + page)).json();
+    const act = d.activity || [];
+    document.getElementById('staff-active').textContent = d.activity_total || act.length;
+    document.getElementById('staff-inactive').textContent = d.inactive_count || 0;
+    document.getElementById('staff-shifts').textContent = d.shifts_today || 0;
+    document.getElementById('staff-actions').textContent = act.reduce((s, r) => s + r.total, 0);
+    const maxTotal = Math.max(...act.map(u => u.total), 1);
+    const colors = ['#e74c3c', '#f59e0b', '#0d9488', '#16a34a', '#8b5cf6', '#4f8ef7', '#f97316', '#06b6d4'];
+    document.getElementById('staff-activity-list').innerHTML = act.map((u, i) => {
+      const p2 = Math.round(u.total / maxTotal * 100);
+      const initials = u.user.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      const color = colors[i % colors.length];
+      return '<div class="user-row"><div class="user-avatar" style="background:' + color + '22;color:' + color + '">' + initials + '</div><div style="flex:1"><div style="font-weight:700;font-size:13px;color:#134e4a">' + u.user + '</div><div style="font-size:11px;color:#5eada2">' + u.role + ' · ' + u.total + ' actions · Last: ' + u.last_seen + '</div></div><div class="user-bar"><div class="user-bar-fill" style="width:' + p2 + '%;background:' + color + '"></div></div><div style="margin-left:8px">' + riskBadge(u.risk) + '</div></div>';
+    }).join('') || '<div style="color:#5eada2;font-size:12px">No activity data</div>';
+    renderPagination('staff-activity-pagination', page, d.total_pages_staff || 1, loadStaffActivity);
+    if (page === 1) {
+      safeChart('staffActChart', { type: 'bar', data: { labels: d.chart_labels || [], datasets: [{ label: 'Creates', data: d.chart_creates || [], backgroundColor: 'rgba(22,163,74,.75)', borderWidth: 0 }, { label: 'Edits', data: d.chart_edits || [], backgroundColor: 'rgba(245,158,11,.75)', borderWidth: 0 }] }, options: { ...BASE_OPT, plugins: { legend: { display: true, labels: { color: '#5eada2', font: { size: 11 } } } }, scales: { x: { ...BASE_OPT.scales.x, stacked: true }, y: { ...BASE_OPT.scales.y, stacked: true } } } });
+      safeChart('staffRoleChart', { type: 'bar', data: { labels: d.role_labels || [], datasets: [{ data: d.role_counts || [], backgroundColor: COLORS, borderWidth: 0 }] }, options: BASE_OPT });
+      safeChart('shiftChart', { type: 'bar', data: { labels: d.shift_labels || [], datasets: [{ label: 'Shifts', data: d.shift_data || [], backgroundColor: 'rgba(13,148,136,.65)', borderWidth: 0 }] }, options: BASE_OPT });
+    }
+    const inactive = d.inactive_users || [];
+    document.getElementById('inactive-count').textContent = (d.inactive_count || 0) + ' users';
+    document.getElementById('inactive-users-list').innerHTML = inactive.length
+      ? '<div style="display:flex;flex-wrap:wrap;gap:8px">' + inactive.map(u => '<span class="sb sb-gray" style="font-size:11px;padding:5px 12px"><i class="bi bi-person-x me-1"></i>' + u.name + '</span>').join('') + '</div>'
+      : '<div style="color:#16a34a;font-size:12px">✓ All users are active</div>';
+  }
+
+  // ────────────────────────────────────────────── AUDIT LOGS LOAD ───────────────
+  async function loadLogTable(page) {
+    const action = document.getElementById('log-action-filter')?.value || '';
+    const role = document.getElementById('log-role-filter')?.value || '';
+    const user = document.getElementById('log-user-filter')?.value || '';
+    const from = document.getElementById('log-from')?.value || '';
+    const to = document.getElementById('log-to')?.value || '';
+    document.getElementById('log-body').innerHTML = spinner(6);
+    const d = await (await fetch(`/api/audit-logs?page=${page}&action=${action}&role=${role}&user=${user}&date_from=${from}&date_to=${to}`)).json();
+    document.getElementById('log-count').textContent = `${d.total} entries · newest first`;
+    document.getElementById('log-body').innerHTML = (d.items || []).map(l =>
+      `<tr class="${l.action === 'DELETE' ? 'flag-row' : ''}"><td class="cell-mono" style="font-size:11px">${l.timestamp}</td><td style="font-weight:600">${l.user_name}</td><td>${roleBadge(l.role)}</td><td>${actionBadge(l.action)}</td><td class="cell-mono">${l.entity}</td><td style="color:#5eada2;font-size:11px">${l.detail}</td></tr>`
+    ).join('') || noData(6);
+    renderPagination('log-pagination', page, d.total_pages, loadLogTable);
+  }
+  function clearLogFilter() { ['log-action-filter', 'log-role-filter', 'log-user-filter', 'log-from', 'log-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); loadLogTable(1); }
+
+  // ────────────────────────────────────────────────── ALERTS LOAD ───────────────
+  // let _allAlerts = [];
+  // async function loadAlerts() {
+  //   const d = await (await fetch('/api/auditor/alerts')).json();
+  //   _allAlerts = d.alerts || [];
+  //   const n = _allAlerts.length;
+  //   document.getElementById('alert-badge').textContent = n;
+  //   document.getElementById('alerts-topbar').textContent = `⚠ ${n} Alerts`;
+  //   renderAlerts('');
+  // }
+  // function renderAlerts(filter) {
+  //   const list = filter ? _allAlerts.filter(a => a.type === filter) : _allAlerts;
+  //   document.getElementById('alert-total').textContent = list.length;
+  //   document.getElementById('alert-list').innerHTML = list.length
+  //     ? list.map(a => `<div class="alert-item ${a.type}"><div class="alert-icon ${a.type}">${a.icon}</div><div style="flex:1"><div class="alert-title">${a.title}</div><div class="alert-desc">${a.desc}</div><div class="alert-meta">${a.meta}</div></div></div>`).join('')
+  //     : '<div class="text-center py-4" style="color:#16a34a;font-size:14px">✓ No active alerts</div>';
+  // }
+  // function filterAlerts(v) { renderAlerts(v); }
+
+  // ────────────────────────────────────────────── ANALYTICS LOAD ────────────────
+  // NOTE: loadAnalyticsCharts() was removed — it targeted canvas IDs that don't
+  // exist in the analytics page (analyticsRevChart, billStatusChart, etc.).
+  // All analytics charts are now handled exclusively by loadEnhancedAnalytics()
+  // which correctly targets the ea-* canvas IDs in page_analytics.html.
+  function loadAnalyticsCharts() { /* no-op: superseded by loadEnhancedAnalytics */ }
+
+
+  // ───────────────────── DASHBOARD CHART LOADING (new extended API) ─────────────
+  function dashBuildQuery() {
+    const f = document.getElementById('dash-from')?.value || '';
+    const t = document.getElementById('dash-to')?.value   || '';
+    return (f && t) ? `?date_from=${f}&date_to=${t}` : '';
+  }
+
+  function clearDashFilter() {
+    const today = new Date();
+    const from  = new Date(); from.setDate(today.getDate() - 29);
+    const el1 = document.getElementById('dash-from');
+    const el2 = document.getElementById('dash-to');
+    if (el1) el1.value = from.toISOString().slice(0, 10);
+    if (el2) el2.value = today.toISOString().slice(0, 10);
+    loadDashboardCharts();
+  }
+
+  async function loadDashboardCharts() {
+    const q = dashBuildQuery();
+    const f = document.getElementById('dash-from')?.value || '';
+    const t = document.getElementById('dash-to')?.value   || '';
+    const lbl = document.getElementById('dash-range-label');
+    if (lbl) lbl.textContent = (f && t) ? `${f} → ${t}` : 'Last 30 Days';
+
+    try {
+      const d = await (await fetch('/api/auditor/dashboard-charts' + q)).json();
+
+      // 1. Revenue Trend (line)
+      safeChart('dashRevTrend', { type: 'line', data: { labels: d.rev_labels || [], datasets: [{ label: 'Revenue (₹)', data: d.rev_data || [], borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.07)', tension: .4, fill: true, borderWidth: 2, pointRadius: 2 }] }, options: { ...BASE_OPT, scales: { x: BASE_OPT.scales.x, y: { ...BASE_OPT.scales.y, ticks: { color: '#8ac4bc', font: { size: 10 }, callback: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0) + 'k' : v) } } } } });
+
+      // 2. Bill Status (doughnut)
+      const bsColors = { Paid: '#16a34a', Pending: '#f59e0b', Partial: '#4f8ef7', Unknown: '#8b5cf6' };
+      safeChart('dashBillStatus', { type: 'doughnut', data: { labels: d.bill_status_labels || [], datasets: [{ data: d.bill_status_counts || [], backgroundColor: (d.bill_status_labels||[]).map(l => bsColors[l] || '#8b5cf6'), borderColor: '#fff', borderWidth: 3 }] }, options: PIE_OPT });
+
+      // 3. Payment Method (pie)
+      safeChart('dashPayMethod', { type: 'pie', data: { labels: d.pay_labels || [], datasets: [{ data: d.pay_counts || [], backgroundColor: COLORS, borderColor: '#fff', borderWidth: 2 }] }, options: { ...PIE_OPT, cutout: '0%' } });
+
+      // 4. Appointment Status (bar)
+      const asColors = { Completed: '#16a34a', Scheduled: '#4f8ef7', Cancelled: '#e5465a', 'No-Show': '#f59e0b', Pending: '#8b5cf6' };
+      safeChart('dashApptStatus', { type: 'bar', data: { labels: d.appt_status_labels || [], datasets: [{ data: d.appt_status_counts || [], backgroundColor: (d.appt_status_labels||[]).map(l => asColors[l] || '#4f8ef7'), borderWidth: 0, borderRadius: 4 }] }, options: BASE_OPT });
+
+      // 5. Dept Appointments (h-bar)
+      safeChart('dashDeptAppt', { type: 'bar', data: { labels: d.dept_labels || [], datasets: [{ label: 'Appointments', data: d.dept_counts || [], backgroundColor: 'rgba(79,142,247,.7)', borderWidth: 0, borderRadius: 3 }] }, options: { ...BASE_OPT, indexAxis: 'y' } });
+
+      // 6. Billed vs Collected (grouped bar)
+      safeChart('dashRevBilled', { type: 'bar', data: { labels: d.rev_billed_labels || [], datasets: [{ label: 'Total Billed', data: d.rev_billed_data || [], backgroundColor: 'rgba(79,142,247,.7)', borderWidth: 0, borderRadius: 3 }, { label: 'Collected', data: d.rev_paid_data || [], backgroundColor: 'rgba(22,163,74,.7)', borderWidth: 0, borderRadius: 3 }] }, options: { ...BASE_OPT, plugins: { legend: { display: true, labels: { color: '#5eada2', font: { size: 11 } } } }, scales: { x: BASE_OPT.scales.x, y: { ...BASE_OPT.scales.y, ticks: { color: '#8ac4bc', font: { size: 10 }, callback: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0) + 'k' : v) } } } } });
+
+      // 7. Doctor Appointments (h-bar)
+      safeChart('dashDocAppt', { type: 'bar', data: { labels: d.doc_appt_labels || [], datasets: [{ label: 'Appointments', data: d.doc_appt_counts || [], backgroundColor: 'rgba(139,92,246,.7)', borderWidth: 0, borderRadius: 3 }] }, options: { ...BASE_OPT, indexAxis: 'y' } });
+
+      // 8. Audit Activity (stacked bar)
+      const ad = d.audit_data || {};
+      const auditColors = { BOOK_APPT: 'rgba(22,163,74,.65)', PAYMENT_RECORDED: 'rgba(79,142,247,.65)', CANCEL_APPT: 'rgba(245,158,11,.7)', DELETE_USER: 'rgba(229,70,90,.7)' };
+      const auditLabels = Object.keys(ad);
+      safeChart('dashAuditBar', { type: 'bar', data: { labels: d.audit_labels || [], datasets: auditLabels.map(k => ({ label: k.replace(/_/g,' '), data: ad[k] || [], backgroundColor: auditColors[k] || 'rgba(94,173,162,.5)', borderWidth: 0 })) }, options: { ...BASE_OPT, plugins: { legend: { display: true, labels: { color: '#5eada2', font: { size: 10 } } } }, scales: { x: { ...BASE_OPT.scales.x, stacked: true }, y: { ...BASE_OPT.scales.y, stacked: true } } } });
+
+      // 9. Patient Age Groups (bar)
+      safeChart('dashAgeGroup', { type: 'bar', data: { labels: d.age_labels || [], datasets: [{ data: d.age_counts || [], backgroundColor: COLORS, borderWidth: 0, borderRadius: 4 }] }, options: BASE_OPT });
+
+      // 10. Monthly New Patients (bar)
+      safeChart('dashMonthlyPat', { type: 'bar', data: { labels: d.monthly_pat_labels || [], datasets: [{ label: 'New Patients', data: d.monthly_pat_counts || [], backgroundColor: 'rgba(13,148,136,.7)', borderWidth: 0, borderRadius: 4 }] }, options: BASE_OPT });
+
+      // 11. Doctor Revenue (h-bar)
+      safeChart('dashDocRev', { type: 'bar', data: { labels: d.doc_rev_labels || [], datasets: [{ label: 'Revenue (₹)', data: d.doc_rev_data || [], backgroundColor: 'rgba(245,158,11,.7)', borderWidth: 0, borderRadius: 3 }] }, options: { ...BASE_OPT, indexAxis: 'y', scales: { x: { ...BASE_OPT.scales.x, ticks: { color: '#8ac4bc', font: { size: 10 }, callback: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0) + 'k' : v) } }, y: BASE_OPT.scales.y } } });
+
+    } catch(err) { console.error('Dashboard charts error:', err); }
+  }
+
+  // ─────────────────────── ANALYTICS PAGE CHARTS ────────────────────────────────
+  function anBuildQuery() {
+    const f = document.getElementById('an-from')?.value || '';
+    const t = document.getElementById('an-to')?.value   || '';
+    return (f && t) ? `?date_from=${f}&date_to=${t}` : '';
+  }
+
+  function clearAnFilter() {
+    const today = new Date();
+    const from  = new Date(); from.setDate(today.getDate() - 29);
+    const el1 = document.getElementById('an-from');
+    const el2 = document.getElementById('an-to');
+    if (el1) el1.value = from.toISOString().slice(0, 10);
+    if (el2) el2.value = today.toISOString().slice(0, 10);
+    loadAnalyticsCharts();
+  }
+
+  // NOTE: The secondary loadAnalyticsCharts (an-* canvas IDs) was removed because
+  // those canvas elements don't exist in page_analytics.html. All date-filtered
+  // analytics charts are served by loadEnhancedAnalytics() (ea-* canvas IDs).
+  // The no-op stub above satisfies the tab loader reference; clearAnFilter now
+  // delegates to loadEnhancedAnalytics directly.
+  async function _loadAnalyticsChartsFiltered() { await loadEnhancedAnalytics(); }
+
+
+  // ────────────────────────────────────── DEPT FILTER POPULATE ─────────────────
+  async function populateDeptFilter() {
+    try {
+      const depts = await (await fetch('/api/admin/departments')).json();
+      const sel = document.getElementById('doc-dept-filter');
+      if (sel) depts.forEach(d => { const o = document.createElement('option'); o.value = d.dept_Name; o.textContent = d.dept_Name; sel.appendChild(o); });
+    } catch (e) { }
+  }
+
+  // ──────────────────────────────────────────────────── CLOCK & REFRESH ─────────
+  // function updateClock() { document.getElementById('live-time').textContent = new Date().toLocaleTimeString('en-IN', { hour12: false }); }
+  // setInterval(updateClock, 1000); updateClock();
+  function refreshAll() {
+    Object.keys(_loaded).forEach(k => delete _loaded[k]);
+    loadDashboard(); loadAlerts();
+    document.getElementById('last-refresh').textContent = 'Last refreshed: ' + new Date().toLocaleTimeString('en-IN', { hour12: false });
+    showToast('Dashboard refreshed', 'success');
+  }
+
+  // ───────────────────────────────────────────────────────────── INIT ────────────
+  document.addEventListener('DOMContentLoaded', function () {
+    // Set default date ranges for dashboard and analytics filters
+    const today = new Date();
+    const from  = new Date(); from.setDate(today.getDate() - 29);
+    const fmt = d => d.toISOString().slice(0, 10);
+    ['dash-from','an-from'].forEach(id => { const el = document.getElementById(id); if (el) el.value = fmt(from); });
+    ['dash-to','an-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = fmt(today); });
+
+    loadDashboard();
+    loadDashboardCharts();
+    loadAlerts();
+    populateDeptFilter();
+    document.getElementById('last-refresh').textContent = 'Loaded: ' + new Date().toLocaleTimeString('en-IN', { hour12: false });
+  });
+</script>
+{% endblock %}

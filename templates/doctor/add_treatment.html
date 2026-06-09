@@ -1,0 +1,487 @@
+{% extends "common/base.html" %}
+{% block title %}Add Treatment{% endblock %}
+{% block page_heading %}Add Treatment{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Doctor</span>
+<a href="/doctor/calendar" class="nav-link"><i class="bi bi-calendar3"></i> My Calendar</a>
+<a href="/doctor/appointments" class="nav-link"><i class="bi bi-calendar2-check"></i> My Appointments</a>
+<a href="/doctor/patient-history" class="nav-link"><i class="bi bi-clock-history"></i> Patient History</a>
+<a href="/doctor/add-treatment" class="nav-link active"><i class="bi bi-clipboard2-pulse"></i> Add Treatment</a>
+<a href="/doctor/leave"           class="nav-link"><i class="bi bi-calendar-x"></i> Leave Requests</a>
+<a href="/doctor/profile" class="nav-link"><i class="bi bi-person-circle"></i> My Profile</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Appointment Context Banner (shown when coming from Treat →) ── -->
+<div id="apptBanner" class="hms-card mb-4 d-none">
+  <div class="card-body p-3 d-flex align-items-center gap-3 flex-wrap">
+    <div class="stat-icon" style="background:#dbeafe;color:#2563eb;width:42px;height:42px;">
+      <i class="bi bi-person-badge"></i>
+    </div>
+    <div>
+      <div class="fw-bold" id="bannerPatientName">—</div>
+      <div class="text-muted" style="font-size:.82rem;">
+        <span id="bannerApptDate">—</span>
+        &nbsp;·&nbsp;<span id="bannerReason">—</span>
+        &nbsp;·&nbsp;Token&nbsp;<strong id="bannerToken">—</strong>
+      </div>
+    </div>
+    <div class="ms-auto"><span id="bannerStatus" class="badge-status">—</span></div>
+  </div>
+</div>
+
+<!-- ── Manual patient picker (no appt_id) ── -->
+<div id="manualPickSection" class="hms-card mb-4 d-none">
+  <div class="card-header">
+    <i class="bi bi-search text-primary"></i>
+    <h6>Select Patient</h6>
+  </div>
+  <div class="card-body p-3">
+    <div class="input-group">
+      <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+      <input type="text" id="manualPatientSearch" class="form-control" placeholder="Search patient by name or ID…" />
+      <button class="btn btn-hms-primary" id="manualSearchBtn">Search</button>
+    </div>
+    <div id="manualSearchResults" class="list-group mt-2 shadow-sm d-none"></div>
+    <div id="manualPatientBadge" class="mt-2 d-none">
+      <span class="badge bg-primary bg-opacity-10 text-primary p-2" style="font-size:.88rem;">
+        <i class="bi bi-person-check me-1"></i>
+        <span id="manualPatientLabel">—</span>
+        <button type="button" class="btn-close ms-2" id="clearManualPatient" style="font-size:.6rem;"></button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Empty / Loading state ── -->
+<div id="emptyState" class="hms-card">
+  <div class="card-body text-center py-5 text-muted">
+    <i class="bi bi-clipboard2-pulse" style="font-size:2.5rem;opacity:.3;"></i>
+    <p class="mt-3 mb-0">Loading appointment…</p>
+  </div>
+</div>
+
+<!-- ── Treatment Form ── -->
+<div id="treatmentFormSection" class="d-none">
+
+  <div class="hms-card">
+    <div class="card-header">
+      <div style="width:32px;height:32px;background:#eff3ff;border-radius:8px;
+                  display:flex;align-items:center;justify-content:center;color:#4c6ef5;font-size:16px;">
+        <i class="bi bi-clipboard2-pulse-fill"></i>
+      </div>
+      <h6 class="mb-0">Add Treatment</h6>
+    </div>
+
+    <div class="card-body p-4">
+
+      <!-- ── Row 1: Patient ID · First Name · Last Name · Gender ── -->
+      <div class="row g-3 mb-3">
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Patient ID</label>
+          <input type="text" id="fPatientIdDisplay" class="form-control" readonly placeholder="—" />
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">First Name</label>
+          <input type="text" id="fFName" class="form-control" readonly placeholder="—" />
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Last Name</label>
+          <input type="text" id="fLName" class="form-control" readonly placeholder="—" />
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Gender</label>
+          <input type="text" id="fGender" class="form-control" readonly placeholder="—" />
+        </div>
+      </div>
+
+      <!-- ── Row 2: Phone · Visit Date · Treatment · Cost ── -->
+      <div class="row g-3 mb-3">
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Phone</label>
+          <input type="text" id="fPhone" class="form-control" readonly placeholder="—" />
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Visit Date</label>
+          <input type="date" id="fVisitDate" class="form-control" />
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Treatment</label>
+          <div class="input-group">
+            <select id="fTreatmentSelect" class="form-select">
+              <option value="">Select treatment</option>
+            </select>
+            <button type="button" class="btn btn-hms-primary" id="btnAddNewTreatment"
+              title="Add new treatment to catalogue" data-bs-toggle="modal"
+              data-bs-target="#addTreatmentCatalogueModal">ADD
+            </button>
+          </div>
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Cost (₹)</label>
+          <input type="number" id="fCost" class="form-control" placeholder="0.00" step="0.01" min="0" />
+        </div>
+      </div>
+
+      <!-- ── Diagnosis / Notes ── -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Diagnosis / Notes <span class="text-danger">*</span></label>
+        <textarea id="fDiagnosis" class="form-control" rows="4"
+          placeholder="Clinical diagnosis, observations, treatment notes…"></textarea>
+      </div>
+
+      <!-- ── Follow Up ── -->
+      <div class="row g-3 mb-4 align-items-end">
+        <div class="col-sm-3 d-flex align-items-center gap-2" style="padding-top:28px;">
+          <input type="checkbox" id="fFollowupRequired" class="form-check-input mt-0" style="width:18px;height:18px;" />
+          <label class="form-check-label fw-semibold" for="fFollowupRequired">
+            Follow Up Required
+          </label>
+        </div>
+        <div class="col-sm-4" id="nextVisitWrapper" style="display:none;">
+          <label class="form-label fw-semibold">Next Visit</label>
+          <input type="date" id="fNextVisit" class="form-control" />
+        </div>
+      </div>
+
+      <!-- ── Action Buttons ── -->
+      <div class="d-flex gap-2 justify-content-end pt-2" style="border-top:1px solid #e8ecf4;">
+        <a href="/doctor/appointments" class="btn btn-outline-secondary">
+          <i class="bi bi-x-circle me-1"></i> Cancel
+        </a>
+        <button class="btn btn-hms-primary" id="submitTreatmentBtn">
+          <i class="bi bi-floppy2-fill me-1"></i> Save Treatment
+        </button>
+      </div>
+
+    </div><!-- /card-body -->
+  </div><!-- /hms-card -->
+
+</div><!-- /treatmentFormSection -->
+
+<!-- Add New Treatment to Catalogue Modal -->
+<div class="modal fade" id="addTreatmentCatalogueModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-plus-circle me-2 text-primary"></i>Add New Treatment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="newTreatmentAlert" class="d-none"></div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Treatment Name <span class="text-danger">*</span></label>
+          <input type="text" id="newTreatmentName" class="form-control" placeholder="e.g. Physiotherapy Session"/>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Category</label>
+          <input type="text" id="newTreatmentCategory" class="form-control" placeholder="e.g. Rehabilitation"/>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Default Cost (₹)</label>
+          <input type="number" id="newTreatmentCost" class="form-control" placeholder="0.00" step="0.01" min="0"/>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-hms-primary" id="saveTreatmentCatalogueBtn">
+          <i class="bi bi-floppy2-fill me-1"></i> Save Treatment
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+  /* ═══════════════════════════════════════════════════════════
+     State
+  ═══════════════════════════════════════════════════════════ */
+  let treatmentApptId = null;
+  let treatmentPatientId = null;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const preloadApptId = urlParams.get('appt_id');
+
+  /* ═══════════════════════════════════════════════════════════
+     Helpers
+  ═══════════════════════════════════════════════════════════ */
+  function showForm() {
+    document.getElementById('emptyState').classList.add('d-none');
+    document.getElementById('treatmentFormSection').classList.remove('d-none');
+  }
+
+  function todayISO() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     Load Treatment Catalogue into <select>
+  ═══════════════════════════════════════════════════════════ */
+  async function loadTreatmentCatalogue(autoSelectId = null) {
+  try {
+    const data = await apiRequest('/api/doctor/treatments');
+    const sel  = document.getElementById('fTreatmentSelect');
+    // Clear existing options except placeholder
+    sel.innerHTML = '<option value="">Select treatment</option>';
+    data.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value        = t.treatment_id;
+      opt.textContent  = t.treatment_name;
+      opt.dataset.cost = t.cost || '';
+      sel.appendChild(opt);
+    });
+    // Auto-select newly added treatment
+    if (autoSelectId) {
+      sel.value = autoSelectId;
+      sel.dispatchEvent(new Event('change'));
+    }
+  } catch (e) {
+    console.warn('Could not load treatment catalogue:', e);
+  }
+}
+
+  document.getElementById('fTreatmentSelect').addEventListener('change', function () {
+    const opt = this.options[this.selectedIndex];
+    document.getElementById('fCost').value = opt.dataset.cost || '';
+  });
+
+  /* ═══════════════════════════════════════════════════════════
+     Load Appointment Context  (?appt_id=)
+  ═══════════════════════════════════════════════════════════ */
+  async function loadApptContext(apptId) {
+    try {
+      const a = await apiRequest(`/api/doctor/appointment/${apptId}`);
+
+      treatmentApptId = a.appointment_Id;
+      treatmentPatientId = a.patient_id;
+
+      /* ── Banner ── */
+      document.getElementById('bannerPatientName').textContent = a.patient_name || '—';
+      document.getElementById('bannerApptDate').textContent =
+        `${a.date || '—'} ${a.time || ''}`.trim();
+      document.getElementById('bannerReason').textContent = a.reason || '—';
+      document.getElementById('bannerToken').textContent = a.token_no || '—';
+      document.getElementById('bannerStatus').innerHTML = statusBadge(a.status);
+      document.getElementById('apptBanner').classList.remove('d-none');
+
+      /* ── Fetch full patient details to fill the grid ── */
+      try {
+        const p = await apiRequest(`/api/doctor/patient/${a.patient_id}`);
+        document.getElementById('fPatientIdDisplay').value =
+          'PT-' + String(p.patient_Id).padStart(4, '0');
+        document.getElementById('fFName').value = p.FName || '';
+        document.getElementById('fLName').value = p.LName || '';
+        document.getElementById('fGender').value = p.Gender || '';
+        document.getElementById('fPhone').value = p.contact_No || '';
+      } catch (_) {
+        /* Fallback: fill name from banner data */
+        const parts = (a.patient_name || '').split(' ');
+        document.getElementById('fPatientIdDisplay').value =
+          'PT-' + String(a.patient_id).padStart(4, '0');
+        document.getElementById('fFName').value = parts[0] || '';
+        document.getElementById('fLName').value = parts.slice(1).join(' ') || '';
+      }
+
+      /* ── Pre-fill form fields ── */
+      document.getElementById('fVisitDate').value =
+        (a.date ? a.date.split('T')[0] : todayISO());
+      document.getElementById('fDiagnosis').value = a.reason || '';
+
+      showForm();
+
+    } catch (err) {
+      console.error('Failed to load appointment:', err);
+      showManualPicker();
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     Manual Patient Picker
+  ═══════════════════════════════════════════════════════════ */
+  function showManualPicker() {
+    document.getElementById('emptyState').classList.add('d-none');
+    document.getElementById('manualPickSection').classList.remove('d-none');
+  }
+
+  async function manualSearchPatients(q) {
+    if (!q.trim()) {
+      document.getElementById('manualSearchResults').classList.add('d-none');
+      return;
+    }
+    try {
+      const data = await apiRequest(
+        `/api/doctor/search-patients?q=${encodeURIComponent(q)}`
+      );
+      const res = document.getElementById('manualSearchResults');
+      if (!data.length) {
+        res.innerHTML = '<a class="list-group-item text-muted">No patients found</a>';
+      } else {
+        res.innerHTML = data.map(p => `
+        <a class="list-group-item list-group-item-action" href="#"
+           onclick="selectManualPatient(${p.patient_Id},'${p.FName}','${p.LName}','${p.Gender || ''}','${p.contact_No || ''}'); return false;">
+          ${p.FName} ${p.LName}
+          <span class="text-muted ms-2" style="font-size:.8rem;">
+            PT-${String(p.patient_Id).padStart(4, '0')}
+          </span>
+        </a>`).join('');
+      }
+      res.classList.remove('d-none');
+    } catch (_) { }
+  }
+
+  function selectManualPatient(id, fname, lname, gender, phone) {
+    treatmentPatientId = id;
+    treatmentApptId = null;
+
+    document.getElementById('manualSearchResults').classList.add('d-none');
+    document.getElementById('manualPatientLabel').textContent =
+      `${fname} ${lname} — PT-${String(id).padStart(4, '0')}`;
+    document.getElementById('manualPatientBadge').classList.remove('d-none');
+
+    /* Fill form grid */
+    document.getElementById('fPatientIdDisplay').value =
+      'PT-' + String(id).padStart(4, '0');
+    document.getElementById('fFName').value = fname;
+    document.getElementById('fLName').value = lname;
+    document.getElementById('fGender').value = gender;
+    document.getElementById('fPhone').value = phone;
+    document.getElementById('fVisitDate').value = todayISO();
+    document.getElementById('fDiagnosis').value = '';
+
+    showForm();
+  }
+
+  document.getElementById('clearManualPatient').addEventListener('click', () => {
+    treatmentPatientId = null;
+    document.getElementById('manualPatientBadge').classList.add('d-none');
+    document.getElementById('manualPatientSearch').value = '';
+    document.getElementById('treatmentFormSection').classList.add('d-none');
+    document.getElementById('emptyState').classList.remove('d-none');
+  });
+
+  let searchTimer;
+  document.getElementById('manualPatientSearch').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => manualSearchPatients(this.value), 350);
+  });
+  document.getElementById('manualSearchBtn').addEventListener('click', () => {
+    manualSearchPatients(document.getElementById('manualPatientSearch').value);
+  });
+
+  /* ═══════════════════════════════════════════════════════════
+     Follow-up Toggle
+  ═══════════════════════════════════════════════════════════ */
+  document.getElementById('fFollowupRequired').addEventListener('change', function () {
+    document.getElementById('nextVisitWrapper').style.display = this.checked ? '' : 'none';
+    if (!this.checked) document.getElementById('fNextVisit').value = '';
+  });
+
+  /* ═══════════════════════════════════════════════════════════
+     Submit
+  ═══════════════════════════════════════════════════════════ */
+  document.getElementById('submitTreatmentBtn').addEventListener('click', async () => {
+    const diagnosis = document.getElementById('fDiagnosis').value.trim();
+    if (!diagnosis) {
+      showToast('Diagnosis / Notes is required.', 'warning');
+      document.getElementById('fDiagnosis').focus();
+      return;
+    }
+    if (!treatmentPatientId) {
+      showToast('No patient selected.', 'warning');
+      return;
+    }
+
+    const selEl = document.getElementById('fTreatmentSelect');
+    const selOpt = selEl.options[selEl.selectedIndex];
+
+    const payload = {
+      patient_id: treatmentPatientId,
+      appointment_id: treatmentApptId,
+      visit_date: document.getElementById('fVisitDate').value || todayISO(),
+      treatment_id: selEl.value || null,
+      treatment_name: selEl.value ? selOpt.textContent.trim() : null,
+      cost: document.getElementById('fCost').value || null,
+      diagnosis: diagnosis,
+      followup_required: document.getElementById('fFollowupRequired').checked,
+      next_visit: document.getElementById('fNextVisit').value || null,
+    };
+
+    const btn = document.getElementById('submitTreatmentBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving…';
+
+    try {
+      await apiRequest('/api/doctor/add-treatment', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const hasCost = payload.cost && parseFloat(payload.cost) > 0;
+      showToast(hasCost
+        ? ' Treatment saved — bill auto-sent to receptionist billing!'
+        : ' Treatment saved successfully!');
+      setTimeout(() => { window.location.href = '/doctor/appointments'; }, 1400);
+    } catch (err) {
+      console.error('Save error:', err);
+      showToast('Failed to save. Please try again.', 'danger');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-floppy2-fill me-1"></i> Save Treatment';
+    }
+  });
+
+  /* ═══════════════════════════════════════════════════════════
+     Init
+  ═══════════════════════════════════════════════════════════ */
+  loadTreatmentCatalogue();
+
+  if (preloadApptId) {
+    loadApptContext(parseInt(preloadApptId));
+  } else {
+    document.getElementById('emptyState').classList.add('d-none');
+    showManualPicker();
+  }
+  /* ═══ Add New Treatment to Catalogue ═══ */
+document.getElementById('saveTreatmentCatalogueBtn').addEventListener('click', async () => {
+  const name     = document.getElementById('newTreatmentName').value.trim();
+  const category = document.getElementById('newTreatmentCategory').value.trim();
+  const cost     = document.getElementById('newTreatmentCost').value;
+  const alertEl  = document.getElementById('newTreatmentAlert');
+
+  alertEl.className = 'd-none';
+  if (!name) {
+    alertEl.className = 'alert alert-warning';
+    alertEl.textContent = 'Treatment name is required.';
+    return;
+  }
+
+  const btn = document.getElementById('saveTreatmentCatalogueBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving…';
+
+  try {
+    const res = await apiRequest('/api/doctor/treatments/add', {
+      method: 'POST',
+      body: JSON.stringify({ treatment_name: name, category, default_cost: cost || null })
+    });
+    // Reload dropdown and auto-select the new treatment
+    await loadTreatmentCatalogue(res.treatment_id);
+    bootstrap.Modal.getInstance(document.getElementById('addTreatmentCatalogueModal')).hide();
+    // Reset form
+    document.getElementById('newTreatmentName').value = '';
+    document.getElementById('newTreatmentCategory').value = '';
+    document.getElementById('newTreatmentCost').value = '';
+    showToast(` Treatment "${name}" added to catalogue!`, 'success');
+  } catch (e) {
+    alertEl.className = 'alert alert-danger';
+    alertEl.textContent = e.message || 'Failed to save treatment.';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-floppy2-fill me-1"></i> Save Treatment';
+  }
+});
+</script>
+{% endblock %}

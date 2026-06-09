@@ -1,0 +1,62 @@
+<!-- ══════════════════════════════════════════════ APPOINTMENT AUDIT ═══ -->
+<div class="ac-page" id="page-appointments">
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Total Appointments</div>
+      <div class="kpi-value" id="appt-total">—</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Completed</div>
+      <div class="kpi-value" id="appt-completed">—</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Scheduled</div>
+      <div class="kpi-value" id="appt-scheduled">—</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Cancelled</div>
+      <div class="kpi-value" id="appt-cancelled">—</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">No-Shows</div>
+      <div class="kpi-value" id="appt-noshow">—</div>
+      <div class="kpi-sub">Missed appointments</div>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-card" style="grid-column:span 2">
+      <div class="chart-title">Daily Appointment Trend — Last 14 Days</div>
+      <div class="chart-sub">Appointments per day</div>
+      <div style="position:relative;height:180px"><canvas id="apptDailyChart"></canvas></div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="chart-card">
+      <div class="chart-title">Status Distribution</div>
+      <div class="chart-sub">All time breakdown</div>
+      <div style="position:relative;height:200px"><canvas id="apptStatusChart"></canvas></div>
+    </div>
+    <div class="ac-card" style="margin-bottom:0">
+      <div class="ac-card-header"><i class="bi bi-person-badge" style="color:#0d9488"></i><span
+          class="ac-card-title">Doctor Workload (This Month)</span></div>
+      <div class="ac-card-body no-pad">
+        <div class="ac-table-wrap">
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th>Doctor</th>
+                <th>Total</th>
+                <th>Done</th>
+                <th>No-Show</th>
+                <th>Completion%</th>
+              </tr>
+            </thead>
+            <tbody id="appt-workload-body"></tbody>
+          </table>
+        </div>
+        <div class="ac-pagination" id="appt-workload-pagination"></div>
+      </div>
+    </div>
+  </div>
+</div>
+

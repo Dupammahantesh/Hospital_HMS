@@ -1,0 +1,179 @@
+{% extends "common/base.html" %}
+{% block title %}My Calendar{% endblock %}
+{% block page_heading %}My Calendar{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Doctor</span>
+<a href="/doctor/calendar" class="nav-link active"><i class="bi bi-calendar3"></i> My Calendar</a>
+<a href="/doctor/appointments" class="nav-link"><i class="bi bi-calendar2-check"></i> My Appointments</a>
+<a href="/doctor/patient-history" class="nav-link"><i class="bi bi-clock-history"></i> Patient History</a>
+<a href="/doctor/add-treatment" class="nav-link"><i class="bi bi-clipboard2-pulse"></i> Add Treatment</a>
+<a href="/doctor/leave"           class="nav-link"><i class="bi bi-calendar-x"></i> Leave Requests</a>
+<a href="/doctor/profile" class="nav-link"><i class="bi bi-person-circle"></i> My Profile</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.week-strip { display:flex; gap:.5rem; margin-bottom:1.5rem; }
+.week-day {
+  flex:1; text-align:center; padding:.65rem .4rem;
+  border:2px solid #e3e8f0; border-radius:10px; cursor:pointer;
+  background:#fff; transition:all .18s; font-weight:700;
+}
+.week-day .wd-name { font-size:.65rem; color:#aaa; display:block; text-transform:uppercase; }
+.week-day .wd-num  { font-size:1.2rem; color:#1e3a5f; }
+.week-day.active   { border-color:var(--hms-primary); background:var(--hms-primary); }
+.week-day.active .wd-name,
+.week-day.active .wd-num { color:#fff; }
+.week-day:hover:not(.active) { border-color:var(--hms-primary); }
+.appt-row { cursor:pointer; transition:background .15s; }
+.appt-row:hover { background:#f0f7ff !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- KPI -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#dbeafe;color:#2563eb;"><i class="bi bi-calendar2"></i></div>
+      <div><div class="stat-label">Appts Today</div><div class="stat-value" id="kpiTotal">—</div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#ffe4e6;color:#e11d48;"><i class="bi bi-activity"></i></div>
+      <div><div class="stat-label">In-Progress</div><div class="stat-value" id="kpiInProgress">—</div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fff3cd;color:#f39c12;"><i class="bi bi-person-check"></i></div>
+      <div><div class="stat-label">Checked-In</div><div class="stat-value" id="kpiCheckedIn">—</div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5;color:#7c3aed;"><i class="bi bi-check-circle"></i></div>
+      <div><div class="stat-label">Scheduled</div><div class="stat-value" id="kpiScheduled">—</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Week Strip -->
+<div class="hms-card">
+  <div class="card-header d-flex align-items-center">
+    <i class="bi bi-calendar3 text-primary"></i>
+    <h6 class="ms-2">Week View</h6>
+    <div class="ms-auto d-flex gap-2">
+      <button class="btn btn-sm btn-outline-secondary" id="prevWeek">◀</button>
+      <button class="btn btn-sm btn-outline-secondary" id="nextWeek">▶</button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="week-strip" id="weekStrip"></div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h6 class="fw-bold mb-0" id="dayLabel">Today's Appointments</h6>
+      <a href="/doctor/add-treatment" class="btn btn-sm btn-hms-primary">
+        <i class="bi bi-plus-lg me-1"></i> Add Treatment
+      </a>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table hms-table mb-0">
+        <thead><tr>
+          <th>Time</th><th>Patient</th><th>Reason</th><th>Status</th><th>Action</th>
+        </tr></thead>
+        <tbody id="calApptBody">
+          <tr><td colspan="5" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-end mt-3" id="calPagination"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let weekOffset  = 0;
+let selectedDate = new Date().toISOString().split('T')[0];
+let calPage = 1;
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function buildWeekStrip() {
+  const strip = document.getElementById('weekStrip');
+  const today = new Date();
+  strip.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + weekOffset * 7 + i);
+    const iso = d.toISOString().split('T')[0];
+    const div = document.createElement('div');
+    div.className = 'week-day' + (iso === selectedDate ? ' active' : '');
+    div.dataset.date = iso;
+    div.innerHTML = `<span class="wd-name">${DAYS[d.getDay()]}</span><span class="wd-num">${d.getDate()}</span>`;
+    div.addEventListener('click', function () {
+      strip.querySelectorAll('.week-day').forEach(x => x.classList.remove('active'));
+      this.classList.add('active');
+      selectedDate = this.dataset.date;
+      document.getElementById('dayLabel').textContent = `Appointments — ${selectedDate}`;
+      loadCalAppts(1);
+    });
+    strip.appendChild(div);
+  }
+}
+
+async function loadKPIs() {
+  try {
+    const d = await apiRequest('/api/doctor/calendar-stats');
+    document.getElementById('kpiTotal').textContent = d.today ?? '—';
+    document.getElementById('kpiInProgress').textContent = d.in_progress ?? '—';
+    document.getElementById('kpiCheckedIn').textContent  = d.checked_in ?? '—';
+    document.getElementById('kpiScheduled').textContent  = d.scheduled ?? '—';
+  } catch (_) {}
+}
+
+async function loadCalAppts(page = 1) {
+  calPage = page;
+  const body = document.getElementById('calApptBody');
+  body.innerHTML = `<tr><td colspan="5" class="text-center py-3">
+    <div class="spinner-border spinner-border-sm text-primary"></div></td></tr>`;
+  try {
+    const data = await apiRequest(`/api/doctor/appointments?date=${selectedDate}&page=${page}`);
+    if (!data.items?.length) {
+      body.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">No appointments for this date.</td></tr>';
+      return;
+    }
+    body.innerHTML = data.items.map(a => `
+      <tr class="appt-row" onclick="window.location='/doctor/add-treatment?appt_id=${a.appointment_Id}'">
+        <td><strong>${a.appointment_time || '—'}</strong></td>
+        <td>${a.patient_name}</td>
+        <td>${a.reason || '—'}</td>
+        <td>${statusBadge(a.appointment_status)}</td>
+        <td>
+          ${['Checked-In','In-Progress'].includes(a.appointment_status) ?
+            `<a href="/doctor/add-treatment?appt_id=${a.appointment_Id}" class="btn btn-sm btn-hms-primary">
+              Treat →
+            </a>` :
+            a.appointment_status === 'Completed' ?
+            `<a href="/doctor/patient-history?patient_id=${a.patient_Id}" class="btn btn-sm btn-outline-secondary">
+              View →
+            </a>` : '—'
+          }
+        </td>
+      </tr>`).join('');
+    renderPagination('calPagination', page, data.total_pages, loadCalAppts);
+  } catch (_) {}
+}
+
+document.getElementById('prevWeek').addEventListener('click', () => { weekOffset--; buildWeekStrip(); });
+document.getElementById('nextWeek').addEventListener('click', () => { weekOffset++; buildWeekStrip(); });
+
+buildWeekStrip();
+loadKPIs();
+loadCalAppts(1);
+</script>
+{% endblock %}

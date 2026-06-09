@@ -1,0 +1,56 @@
+====================================================
+  VIDEO SETUP INSTRUCTIONS — INDIRA HOSPITAL
+====================================================
+
+WHERE TO PLACE YOUR VIDEO FILE
+--------------------------------
+Copy your video file to this exact location inside the project:
+
+  INDIRA_HOSPITAL/
+  └── static/
+      └── videos/
+          └── Indira_hospital.mp4   ← place it HERE
+
+So the full path will be:
+  INDIRA_HOSPITAL/static/videos/Indira_hospital.mp4
+
+STEPS:
+1. Open File Explorer (or Terminal)
+2. Go to your project folder  →  INDIRA_HOSPITAL/static/
+3. You will see a folder called  videos/  (already created)
+4. Copy  Indira_hospital.mp4  from  C:\Users\Sairam\Downloads\
+   and paste it inside  static/videos/
+
+That's it! Restart the Flask server and the video
+will auto-play (muted, looping) as the full-screen
+background of the homepage hero.
+
+====================================================
+  CHANGES MADE IN THIS UPDATE
+====================================================
+
+1. VIDEO HERO (index.html)
+   - Full-screen background video on homepage top
+   - Dark blue overlay so text stays readable
+   - Hero text, trust badges, stats, and CTA buttons
+     all displayed over the video
+   - Quick appointment card on right side (desktop)
+
+2. DEPARTMENT CAROUSEL (index.html)
+   - Departments now shown 4 per slide
+   - Up to 3 slides (12 departments)
+   - "And Many More…" final slide with link to all depts
+   - Auto-advances every 5 seconds
+   - Dot indicators + Prev/Next buttons
+   - "Find a Doctor" section removed (as requested)
+
+3. FORGOT PASSWORD (new page + route)
+   - "Forgot Password?" link on login page now works
+   - Goes to  /forgot-password  page
+   - User enters: email + new password + confirm password
+   - If email exists in DB → password is updated → redirect to login
+   - If email not found → shows error message
+   - Password strength indicator while typing
+   - Live match check for confirm password field
+
+====================================================

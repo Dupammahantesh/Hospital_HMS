@@ -1,0 +1,65 @@
+<!-- ══════════════════════════════════════════════════ SURGERY AUDIT ═══ -->
+<div class="ac-page" id="page-surgery">
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Total Surgeries</div>
+      <div class="kpi-value" id="surg-total">—</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Completed</div>
+      <div class="kpi-value" id="surg-completed">—</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Missing Cost</div>
+      <div class="kpi-value" id="surg-no-cost">—</div>
+      <div class="kpi-sub">No cost recorded</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Missing Nurse</div>
+      <div class="kpi-value" id="surg-no-nurse">—</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Missing Helper</div>
+      <div class="kpi-value" id="surg-no-helper">—</div>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Surgery by Type</div>
+      <div class="chart-sub">Distribution of surgery types</div>
+      <div style="position:relative;height:200px"><canvas id="surgTypeChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly Surgery Volume</div>
+      <div class="chart-sub">Last 6 months</div>
+      <div style="position:relative;height:200px"><canvas id="surgMonthlyChart"></canvas></div>
+    </div>
+  </div>
+  <div class="ac-section">Surgery Records Detail</div>
+  <div class="ac-card">
+    <div class="ac-card-header"><i class="bi bi-scissors" style="color:#0d9488"></i><span class="ac-card-title">Recent
+        surgeries</span><span class="ac-card-sub" id="surg-flag-count"></span></div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr>
+              <th>Surgery ID</th>
+              <th>Patient</th>
+              <th>Surgeon</th>
+              <th>Type</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Cost</th>
+              <th>Duration</th>
+              <th>Flags</th>
+            </tr>
+          </thead>
+          <tbody id="surgery-body"></tbody>
+        </table>
+      </div>
+      <div class="ac-pagination" id="surgery-pagination"></div>
+    </div>
+  </div>
+</div>
+

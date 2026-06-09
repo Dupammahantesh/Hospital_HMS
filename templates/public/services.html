@@ -1,0 +1,147 @@
+{% extends "public/base_public.html" %}
+
+{% block title %}Services & Departments{% endblock %}
+{% block nav_service %}active{% endblock %}
+
+{% block content %}
+
+<section class="page-title bg-1">
+  <div class="overlay"></div>
+  <div class="container">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="block text-center">
+          <span class="text-white">What We Offer</span>
+          <h1 class="text-capitalize mb-5 text-lg">Our Services &amp; Departments</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Intro -->
+<section class="section pb-0">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7 text-center">
+        <div class="section-title">
+          <h2>Award-Winning Clinical Excellence</h2>
+          <div class="divider mx-auto my-4"></div>
+          <p>INDIRA HOSPITAL offers a comprehensive range of specialties under one roof — from routine consultations to complex surgeries — all delivered by nationally recognised specialists using the latest medical technology.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Main Departments -->
+<section class="section service-2">
+  <div class="container">
+    <div class="row">
+
+      {% set departments = [
+        ('service-2.jpg', 'icofont-heart-beat-alt', '#e74c3c', 'Cardiology',
+         'Interventional cardiology, electrophysiology, heart failure management and preventive care with 95%+ success rate.',
+         ['Angioplasty &amp; Stenting','Pacemaker Implantation','Echocardiography &amp; Stress Tests']),
+
+        ('service-1.jpg', 'icofont-brain-alt', '#9b59b6', 'Neurology &amp; Neurosurgery',
+         'Comprehensive neuro care covering stroke, epilepsy, Parkinson\'s disease, and minimally invasive brain &amp; spine surgery.',
+         ['Stroke Unit (24/7 tPA ready)','Deep Brain Stimulation','Spine Surgery &amp; Rehabilitation']),
+
+        ('service-4.jpg', 'icofont-crutch', '#2563eb', 'Orthopaedics &amp; Sports Medicine',
+         'Joint replacement, arthroscopic surgery, sports injury rehab, and complex fracture management using robotic-assisted systems.',
+         ['Knee &amp; Hip Replacement','ACL &amp; Sports Injury Repair','Physiotherapy &amp; Rehab Centre']),
+
+        ('service-8.jpg', 'icofont-dna-alt-1', '#e91e63', 'Gynaecology &amp; Obstetrics',
+         'Complete women\'s health — prenatal care, high-risk pregnancy, minimally invasive gynaecological surgery, and fertility treatment.',
+         ['High-Risk Pregnancy Unit','Laparoscopic Gynaecology','Fertility &amp; IVF Centre']),
+
+        ('service-6.jpg', 'icofont-doctor-alt', '#27ae60', 'General &amp; Internal Medicine',
+         'Diagnosis and management of diabetes, hypertension, respiratory illnesses, infectious diseases, and chronic conditions.',
+         ['Diabetes &amp; Thyroid Management','Respiratory &amp; Allergy Clinic','Preventive Health Check-ups']),
+
+        ('service-3.jpg', 'icofont-tooth', '#f39c12', 'Dental Care',
+         'Orthodontics, dental implants, cosmetic dentistry, oral surgery, and painless root canal treatments by experienced surgeons.',
+         ['Dental Implants &amp; Crowns','Orthodontics &amp; Clear Aligners','Teeth Whitening &amp; Veneers']),
+      ] %}
+
+      {% for img, icon, color, name, desc, bullets in departments %}
+      <div class="col-lg-4 col-md-6">
+        <div class="department-block mb-5">
+          <img src="{{ url_for('static', filename='images/service/' ~ img) }}" alt="{{ name }}" class="img-fluid w-100">
+          <div class="content">
+            <h4 class="mt-4 mb-2 title-color">
+              <i class="{{ icon }} mr-2" style="color: {{ color }}"></i> {{ name }}
+            </h4>
+            <p class="mb-3">{{ desc }}</p>
+            <ul class="list-unstyled mb-3" style="font-size:.83rem;color:#666;line-height:1.9;">
+              {% for b in bullets %}
+              <li><i class="icofont-simple-right mr-1 text-primary"></i>{{ b }}</li>
+              {% endfor %}
+            </ul>
+            <a href="{{ url_for('public.appointment') }}" class="read-more">
+              Book Appointment <i class="icofont-simple-right ml-2"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+    </div>
+  </div>
+</section>
+
+<!-- Additional Services -->
+<section class="section service gray-bg">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7 text-center">
+        <div class="section-title">
+          <h2>More Specialised Services</h2>
+          <div class="divider mx-auto my-4"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      {% set extra = [
+        ('icofont-laboratory',  'NABL Laboratory',           '1,500+ tests, home sample collection, results in 4–6 hours. NABL-accredited with digital report delivery.'),
+        ('icofont-eye-alt',     'Ophthalmology',             'LASIK, cataract surgery, retina treatment, glaucoma management, and paediatric eye care.'),
+        ('icofont-baby-face',   'Paediatrics',               'Child-friendly OPD, NICU, vaccination clinics, developmental assessments, and 24/7 paediatric emergency.'),
+        ('icofont-radio-active','Radiology &amp; Imaging',   '3-Tesla MRI, 256-slice CT, PET-CT, mammography, and 4D ultrasound with same-day teleradiology.'),
+        ('icofont-heartbeat',   'Emergency &amp; Trauma',    'Level-1 trauma centre with 24/7 emergency bays, advanced life support, and rapid response teams.'),
+        ('icofont-stretcher',   'Physiotherapy &amp; Rehab', 'Post-surgery rehab, sports recovery, neuro-physio, occupational therapy, and speech therapy.'),
+      ] %}
+      {% for icon, name, desc in extra %}
+      <div class="col-lg-4 col-md-6 col-sm-6">
+        <div class="service-item mb-4">
+          <div class="icon d-flex align-items-center">
+            <i class="{{ icon }} text-lg"></i>
+            <h4 class="mt-3 mb-3">{{ name }}</h4>
+          </div>
+          <div class="content"><p class="mb-4">{{ desc }}</p></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section appoinment">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8 text-center">
+        <h2 class="mb-3">Not Sure Which Department You Need?</h2>
+        <p class="mb-4">Our patient coordinators will assess your symptoms and direct you to the right specialist — at no charge.</p>
+        <a href="{{ url_for('public.appointment') }}" class="btn btn-main-2 btn-round-full btn-icon mr-3">
+          Book Appointment <i class="icofont-simple-right ml-2"></i>
+        </a>
+        <a href="{{ url_for('common.register') }}" class="btn btn-outline-primary btn-round-full">
+          Register as Patient
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

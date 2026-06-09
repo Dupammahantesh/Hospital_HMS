@@ -1,0 +1,95 @@
+<!-- ══════════════════════════════════════════════ BILLING INTEGRITY ═══ -->
+<div class="ac-page" id="page-billing">
+  <div class="ac-filter">
+    <label>Filter</label>
+    <input type="date" id="bill-from"><input type="date" id="bill-to">
+    <select id="bill-status-filter">
+      <option value="">All Statuses</option>
+      <option>Paid</option>
+      <option>Pending</option>
+      <option>Partial</option>
+      <option>Overdue</option>
+    </select>
+    <input type="text" id="bill-patient-filter" placeholder="Patient name…" style="width:140px">
+    <button class="btn btn-hms-primary btn-sm" onclick="loadBillingTable(1)">Apply</button>
+    <button class="btn btn-hms-outline btn-sm" onclick="clearBillingFilter()">Clear</button>
+    <span class="ac-flag-count" id="billing-flag-count"></span>
+  </div>
+  <div class="ac-card">
+    <div class="ac-card-header"><i class="bi bi-receipt text-primary"></i><span class="ac-card-title">Billing
+        audit</span><span class="ac-card-sub" id="billing-count">records</span></div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr>
+              <th>Bill ID</th>
+              <th>Patient</th>
+              <th>Appt ID</th>
+              <th>Total</th>
+              <th>Paid</th>
+              <th>Balance</th>
+              <th>Status</th>
+              <th>Created By</th>
+              <th>Date</th>
+              <th>Flags</th>
+            </tr>
+          </thead>
+          <tbody id="billing-body">
+            <tr>
+              <td colspan="10" class="text-center py-4" style="color:#5eada2">Loading…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ac-pagination" id="billing-pagination"></div>
+    </div>
+  </div>
+  <div class="ac-section">Cross-Reference Check</div>
+  <div class="two-col">
+    <div class="ac-card">
+      <div class="ac-card-header"><i class="bi bi-exclamation-triangle text-warning"></i><span
+          class="ac-card-title">Completed appts without bills</span><span class="ac-card-sub"
+          id="appt-no-bill-count">—</span></div>
+      <div class="ac-card-body no-pad">
+        <div class="ac-table-wrap">
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th>Appt ID</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Date</th>
+                <th>Amt</th>
+              </tr>
+            </thead>
+            <tbody id="appt-no-bill-body"></tbody>
+          </table>
+        </div>
+        <div class="ac-pagination" id="crosscheck-a-pagination"></div>
+      </div>
+    </div>
+    <div class="ac-card">
+      <div class="ac-card-header"><i class="bi bi-exclamation-triangle text-warning"></i><span
+          class="ac-card-title">Bills without appointments</span><span class="ac-card-sub"
+          id="bill-no-appt-count">—</span></div>
+      <div class="ac-card-body no-pad">
+        <div class="ac-table-wrap">
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th>Bill ID</th>
+                <th>Patient</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="bill-no-appt-body"></tbody>
+          </table>
+        </div>
+        <div class="ac-pagination" id="crosscheck-b-pagination"></div>
+      </div>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,109 @@
+<!-- ═══════════════════════════════════════════════════ FINANCIAL AUDIT ═══ -->
+<div class="ac-page" id="page-financial">
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card green"><i class="bi bi-currency-rupee kpi-icon"></i>
+      <div class="kpi-label">Total Revenue Collected</div>
+      <div class="kpi-value" id="fin-total-rev">—</div>
+      <div class="kpi-sub">All completed payments</div>
+    </div>
+    <div class="kpi-card amber"><i class="bi bi-hourglass kpi-icon"></i>
+      <div class="kpi-label">Pending Balance</div>
+      <div class="kpi-value" id="fin-pending">—</div>
+      <div class="kpi-sub">Unpaid bill amounts</div>
+    </div>
+    <div class="kpi-card teal"><i class="bi bi-calendar-check kpi-icon"></i>
+      <div class="kpi-label">This Month's Revenue</div>
+      <div class="kpi-value" id="fin-month-rev">—</div>
+      <div class="kpi-sub">Current calendar month</div>
+    </div>
+    <div class="kpi-card red"><i class="bi bi-exclamation-triangle kpi-icon"></i>
+      <div class="kpi-label">Overpayments</div>
+      <div class="kpi-value" id="fin-overpay">—</div>
+      <div class="kpi-sub">Paid &gt; billed amount</div>
+    </div>
+    <div class="kpi-card purple"><i class="bi bi-bug kpi-icon"></i>
+      <div class="kpi-label">Amount Mismatches</div>
+      <div class="kpi-value" id="fin-inconsist">—</div>
+      <div class="kpi-sub">total ≠ paid + balance</div>
+    </div>
+    <div class="kpi-card blue"><i class="bi bi-bar-chart kpi-icon"></i>
+      <div class="kpi-label">Collection Rate</div>
+      <div class="kpi-value" id="fin-coll-rate">—</div>
+      <div class="kpi-sub">Revenue / Total Billed</div>
+    </div>
+  </div>
+
+  <!-- Charts Row 1: Monthly Revenue Trend (full width) -->
+  <div class="chart-grid">
+    <div class="chart-card" style="grid-column:span 2">
+      <div class="chart-title">Monthly Revenue Trend (Last 6 Months)</div>
+      <div class="chart-sub">Completed payment totals per month</div>
+      <div style="position:relative;height:200px"><canvas id="finMonthlyChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2: Bill Status + Collection Efficiency -->
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Bill Status Distribution</div>
+      <div class="chart-sub">Count of bills by status</div>
+      <div style="position:relative;height:190px"><canvas id="finStatusChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Collection Efficiency</div>
+      <div class="chart-sub">Revenue collected vs outstanding</div>
+      <div id="fin-breakdown" style="padding:8px 0"></div>
+    </div>
+  </div>
+
+  <!-- Department Revenue Table -->
+  <div class="ac-section">Department-wise Revenue</div>
+  <div class="ac-card">
+    <div class="ac-card-header">
+      <i class="bi bi-building text-success"></i>
+      <span class="ac-card-title">Revenue by Department</span>
+      <span class="ac-card-sub">All time</span>
+    </div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr><th>#</th><th>Department</th><th>Total Bills</th><th>Revenue</th><th>Action</th></tr>
+          </thead>
+          <tbody id="fin-dept-body">
+            <tr><td colspan="5" class="text-center py-4" style="color:#5eada2">
+              <div class="spinner-border spinner-border-sm" style="color:#0d9488"></div> Loading…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Anomaly Alerts -->
+  <div class="ac-section">Financial Anomalies</div>
+  <div class="ac-card">
+    <div class="ac-card-header">
+      <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+      <span class="ac-card-title">Detected Issues</span>
+      <span class="ac-card-sub">Bills needing review</span>
+    </div>
+    <div class="ac-card-body no-pad">
+      <div class="ac-table-wrap">
+        <table class="ac-table">
+          <thead>
+            <tr><th>Bill ID</th><th>Patient</th><th>Total</th><th>Paid</th><th>Balance</th><th>Issue</th></tr>
+          </thead>
+          <tbody id="fin-anomaly-body">
+            <tr><td colspan="6" class="text-center py-4" style="color:#5eada2">
+              <div class="spinner-border spinner-border-sm" style="color:#0d9488"></div> Loading…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>

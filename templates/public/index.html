@@ -1,0 +1,529 @@
+{% extends "public/base_public.html" %}
+{% block title %}Home{% endblock %}
+{% block nav_home %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── VIDEO HERO ──────────────────────────────────────────────────── -->
+<section class="hms-video-hero">
+  <div class="video-hero-wrap">
+    <video autoplay muted loop playsinline class="hero-bg-video" id="heroBgVideo">
+      <source src="{{ url_for('static', filename='videos/Indira_hospital.mp4') }}" type="video/mp4">
+    </video>
+    <div class="video-overlay"></div>
+    <div class="video-hero-content container">
+      <div class="row align-items-center min-vh-hero">
+        <div class="col-lg-7">
+          <div class="hero-trust-badges mb-3">
+            <span class="hero-badge"><i class="bi bi-shield-check"></i> NABH Accredited</span>
+            <span class="hero-badge"><i class="bi bi-clock"></i> 24/7 Emergency</span>
+            <span class="hero-badge"><i class="bi bi-star-fill"></i> 4.9 / 5 Rating</span>
+          </div>
+          <h1 class="video-hero-title">Advanced <span class="highlight">Medicine</span><br>Delivered With Heart</h1>
+          <p class="video-hero-desc">INDIRA HOSPITAL combines world-class medical expertise with cutting-edge technology
+            to deliver care you can trust. Proudly serving Kurnool and Andhra Pradesh — because your well-being is at
+            the heart of everything we do.</p>
+          <div class="hero-cta mb-4">
+            <a href="{{ url_for('common.login') }}" class="btn-white">
+              <i class="bi bi-calendar-check"></i> Book Appointment
+            </a>
+            <a href="{{ url_for('public.services') }}" class="btn-outline-white">
+              <i class="bi bi-grid"></i> Our Services
+            </a>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <div class="count">
+                <span class="counter" data-count="{{ stats.total_patients if stats else 1512 }}">0</span>
+                <span class="suffix">+</span>
+              </div>
+              <div class="lbl">Happy Patients</div>
+            </div>
+            <div class="hero-stat">
+              <div class="count">
+                <span class="counter" data-count="{{ stats.total_doctors if stats else 402 }}">0</span>
+                <span class="suffix">+</span>
+              </div>
+              <div class="lbl">Expert Doctors</div>
+            </div>
+            <div class="hero-stat">
+              <div class="count">
+                <span class="counter" data-count="{{ stats.total_departments if stats else 31 }}">0</span>
+              </div>
+              <div class="lbl">Departments</div>
+            </div>
+          </div>
+        </div>
+        <!-- Appointment quick-card -->
+        <!-- <div class="col-lg-5 d-none d-lg-block">
+          <div class="video-appt-card">
+            <div class="vac-header">
+              <i class="bi bi-calendar2-heart me-2"></i> Quick Appointment
+            </div>
+            <div class="vac-body">
+              <select class="form-control mb-2" id="vaDept">
+                <option value="">Choose Department</option>
+                {% if departments %}
+                  {% for d in departments %}<option>{{ d.dept_Name }}</option>{% endfor %}
+                {% else %}
+                  <option>Cardiology</option><option>Neurology</option>
+                  <option>Orthopaedics</option><option>Gynaecology</option>
+                {% endif %}
+              </select>
+              <input type="text" class="form-control mb-2" placeholder="Your Full Name">
+              <input type="tel" class="form-control mb-2" placeholder="Phone Number">
+              <input type="date" class="form-control mb-3">
+              <a href="{{ url_for('public.appointment') }}" class="btn btn-main btn-round-full w-100">
+                <i class="bi bi-calendar-check me-1"></i> Book Now
+              </a>
+            </div>
+            <div class="vac-footer">
+              <i class="bi bi-telephone-fill me-1"></i> Emergency: <strong>1800-INDIRA-01</strong>
+            </div>
+          </div>
+        </div> -->
+
+
+        
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Feature strip ──────────────────────────────────────────────── -->
+<section class="hms-features">
+  <div class="container">
+    <div class="feature-block d-lg-flex">
+      <div class="feature-item">
+        <div class="feature-icon mb-4"><i class="icofont-surgeon-alt"></i></div>
+        <span class="text-uppercase" style="font-size:.75rem;letter-spacing:1px;color:#888;">24 Hours Service</span>
+        <h4 class="mb-3 mt-1">Online Appointment</h4>
+        <p class="mb-4">Book with any of our {{ stats.total_doctors if stats else '45+' }} specialists anytime. Same-day
+          slots available for urgent cases.</p>
+        <a href="{{ url_for('public.appointment') }}" class="btn btn-main btn-round-full">Make an Appointment</a>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon mb-4"><i class="icofont-ui-clock"></i></div>
+        <span class="text-uppercase" style="font-size:.75rem;letter-spacing:1px;color:#888;">Timing Schedule</span>
+        <h4 class="mb-3 mt-1">Working Hours</h4>
+        <ul class="w-hours list-unstyled">
+          <li class="d-flex justify-content-between">Mon – Fri : <span>08:00 – 20:00</span></li>
+          <li class="d-flex justify-content-between">Saturday : <span>09:00 – 18:00</span></li>
+          <li class="d-flex justify-content-between">Sunday : <span>10:00 – 14:00</span></li>
+        </ul>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon mb-4"><i class="icofont-support"></i></div>
+        <span class="text-uppercase" style="font-size:.75rem;letter-spacing:1px;color:#888;">Emergency Cases</span>
+        <h4 class="mb-3 mt-1">1800-INDIRA-01</h4>
+        <p>Round-the-clock emergency care. Our trauma team is always on standby. Call for immediate assistance.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── About section ─────────────────────────────────────────────── -->
+<section class="hms-about">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-6 mb-5 mb-lg-0">
+        <div class="about-content">
+          <div class="divider mb-3"></div>
+          <span
+            style="text-transform:uppercase;font-size:.78rem;letter-spacing:2px;color:var(--P);font-weight:600;">About
+            INDIRA HOSPITAL</span>
+          <h2 class="mt-2 mb-3">Compassionate Care,<br>Advanced Medicine</h2>
+          <p class="mb-3" style="font-size:.97rem;line-height:1.75;color:#555;">For over two decades, we have been
+            dedicated to providing exceptional healthcare that combines cutting-edge medical technology with the
+            personal touch our patients deserve.</p>
+          <p style="font-size:.92rem;line-height:1.7;color:#666;">Our multidisciplinary team of specialists works
+            collaboratively to ensure every patient receives comprehensive, tailored care — from preventive services to
+            complex surgical procedures.</p>
+          <div class="about-stats-grid mt-4">
+            <div class="about-stat-box">
+              <div class="num"><span class="counter" data-count="{{ stats.total_patients if stats else 1512 }}">0</span>
+              </div>
+              <div class="lbl">Patients Served</div>
+            </div>
+            <div class="about-stat-box">
+              <div class="num"><span>25</span><span style="color:var(--AC);font-size:1.2rem;">+</span></div>
+              <div class="lbl">Years of Excellence</div>
+            </div>
+            <div class="about-stat-box">
+              <div class="num">
+                <span class="counter" data-count="{{ stats.total_doctors if stats else 45 }}">0</span>
+                <span style="color:var(--AC);font-size:1.2rem;">+</span>
+              </div>
+              <div class="lbl">Medical Specialists</div>
+            </div>
+          </div>
+          <a href="{{ url_for('public.services') }}" class="btn btn-main btn-round-full btn-icon mt-3">
+            Our Services <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="about-visual">
+          <div class="main-img">
+            <img src="{{ url_for('static', filename='images/about/Screenshot.png') }}" alt="INDIRA HOSPITAL"
+              class="img-fluid">
+          </div>
+          <div class="about-float-card">
+            <div class="afc-num">24/7</div>
+            <div class="afc-lbl">Emergency<br>Available</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Counter stats ──────────────────────────────────────────────── -->
+<section class="hms-counter-section">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-3 col-md-6 col-sm-6 mb-4 mb-lg-0">
+        <div class="counter-card">
+          <div class="counter-icon"><i class="bi bi-people-fill"></i></div>
+          <div class="counter-num">
+            <span class="counter" data-count="{{ stats.total_patients if stats else 1512 }}">0</span>
+            <span class="suffix">+</span>
+          </div>
+          <div class="counter-lbl">Happy Patients</div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 col-sm-6 mb-4 mb-lg-0">
+        <div class="counter-card">
+          <div class="counter-icon"><i class="bi bi-scissors"></i></div>
+          <div class="counter-num">
+            <span class="counter" data-count="{{ stats.total_appointments if stats else 100 }}">0</span>
+            <span class="suffix">+</span>
+          </div>
+          <div class="counter-lbl">Appointments Done</div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 col-sm-6 mb-4 mb-lg-0">
+        <div class="counter-card">
+          <div class="counter-icon"><i class="bi bi-person-badge-fill"></i></div>
+          <div class="counter-num">
+            <span class="counter" data-count="{{ stats.total_doctors if stats else 402 }}">0</span>
+            <span class="suffix">+</span>
+          </div>
+          <div class="counter-lbl">Expert Doctors</div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 col-sm-6">
+        <div class="counter-card">
+          <div class="counter-icon"><i class="bi bi-building-fill-cross"></i></div>
+          <div class="counter-num">
+            <span class="counter" data-count="{{ stats.total_departments if stats else 31 }}">0</span>
+          </div>
+          <div class="counter-lbl">Departments</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Departments CAROUSEL ───────────────────────────────────────── -->
+<section class="hms-departments">
+  <div class="container">
+    <div class="section-header">
+      <h2>Our Departments</h2>
+      <p>INDIRA HOSPITAL has been recognised for excellence in patient outcomes, safety protocols, and compassionate
+        care across all specialties.</p>
+    </div>
+
+    {% set dept_icons = {
+    'cardiology': 'bi-heart-pulse-fill',
+    'neurology': 'bi-cpu-fill',
+    'orthopaedics': 'bi-bandaid-fill',
+    'gynaecology': 'bi-gender-female',
+    'general medicine': 'bi-clipboard2-pulse-fill',
+    'dental': 'bi-emoji-smile-fill',
+    'paediatrics': 'bi-balloon-heart-fill',
+    'oncology': 'bi-activity',
+    'dermatology': 'bi-droplet-half',
+    'ophthalmology': 'bi-eye-fill',
+    'gastro': 'bi-lungs-fill',
+    'pulmonology': 'bi-wind',
+    'nephrology': 'bi-droplet-fill',
+    'urology': 'bi-shield-plus',
+    'psychiatry': 'bi-brain',
+    'radiology': 'bi-radioactive',
+    'surgery': 'bi-scissors',
+    'ent': 'bi-ear-fill',
+    'emergency': 'bi-exclamation-triangle-fill',
+    'nutrition': 'bi-apple'
+    } %}
+
+    {% if departments %}
+    {% set dept_list = departments %}
+    {% else %}
+    {% set dept_list = [
+    {'dept_Name': 'Cardiology'},
+    {'dept_Name': 'Neurology'},
+    {'dept_Name': 'Gastroenterology'},
+    {'dept_Name': 'Nephrology'},
+    {'dept_Name': 'Pulmonology'},
+    {'dept_Name': 'General Medicine'},
+    {'dept_Name': 'Paediatrics'},
+    {'dept_Name': 'Orthopaedics'},
+    {'dept_Name': 'Gynaecology & IVF'},
+    {'dept_Name': 'Oncology'},
+    {'dept_Name': 'Dermatology'},
+    {'dept_Name': 'ENT'}
+    ] %}
+    {% endif %}
+
+    <!-- Carousel wrapper -->
+    <div class="dept-carousel-wrap">
+      <div class="dept-carousel" id="deptCarousel">
+
+        <!-- We chunk departments into groups of 4 for slides -->
+        {% set slide_size = 4 %}
+        {% set dept_count = dept_list | length %}
+        {% set num_full_slides = (dept_count / slide_size) | int %}
+        {% if dept_count % slide_size != 0 %}{% set num_full_slides = num_full_slides %}{% endif %}
+
+        <!-- Show max 3 slides of 4 departments each = 12 departments -->
+        {% set max_show = 12 %}
+        {% set slides_to_show = [(dept_count / slide_size) | round(0, 'ceil') | int, 3] | min %}
+
+        {% for slide_idx in range(slides_to_show) %}
+        <div class="dept-slide {% if slide_idx == 0 %}active{% endif %}" data-slide="{{ slide_idx }}">
+          <div class="row">
+            {% set start = slide_idx * slide_size %}
+            {% set end = start + slide_size %}
+            {% for dept in dept_list[start:end] %}
+            {% set dname = dept.dept_Name | lower %}
+            {% set icon = 'bi-hospital' %}
+            {% for key, val in dept_icons.items() %}
+            {% if key in dname %}{% set icon = val %}{% endif %}
+            {% endfor %}
+            <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+              <div class="dept-card">
+                <div class="dept-icon"><i class="bi {{ icon }}"></i></div>
+                <h4>{{ dept.dept_Name }}</h4>
+                <p>Specialised care with advanced diagnostics and a dedicated team of expert doctors.</p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+
+        <!-- "Many More" slide -->
+        {% if dept_count > max_show %}
+        <div class="dept-slide" data-slide="{{ slides_to_show }}">
+          <div class="dept-more-slide">
+            <div class="dept-more-inner">
+              <div class="dept-more-icon"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+              <h3>And Many More…</h3>
+              <p>We offer {{ dept_count }}+ specialised departments covering all aspects of advanced medical care.</p>
+              <a href="{{ url_for('public.services') }}" class="btn btn-main btn-round-full">
+                View All Departments <i class="bi bi-arrow-right ms-1"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Carousel Controls -->
+      <div class="dept-carousel-controls">
+        <button class="dept-carousel-btn prev" id="deptPrev" onclick="deptSlide(-1)">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <div class="dept-dots" id="deptDots"></div>
+        <button class="dept-carousel-btn next" id="deptNext" onclick="deptSlide(1)">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Emergency strip -->
+    <div class="emergency-strip">
+      <div class="es-text">
+        <h3>Emergency Services Available 24/7</h3>
+        <p>Our emergency department is equipped with state-of-the-art technology and staffed by board-certified
+          physicians ready to provide immediate care.</p>
+      </div>
+      <a href="tel:+914066778899" class="es-btn">
+        <i class="bi bi-telephone-fill"></i> Call Emergency: +91-40-6677-8899
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Appointment form ───────────────────────────────────────────── -->
+<section class="hms-appointment">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-6 mb-5 mb-lg-0">
+        <div class="appt-img-wrap">
+          <img src="{{ url_for('static', filename='images/about/img-3.jpg') }}" alt="INDIRA HOSPITAL" class="img-fluid">
+        </div>
+        <div class="appt-emerg-card mt-4">
+          <i class="bi bi-telephone-fill"></i>
+          <div>
+            <span>24/7 Emergency Helpline</span>
+            <h3>1800-INDIRA-01</h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="appt-form-card">
+          <h2>Book an Appointment</h2>
+          <p class="mb-4" style="color:#666;">Fill in your details and our patient coordinator will confirm within 2
+            hours.</p>
+          <div class="row">
+            <div class="col-lg-6">
+              <div class="form-group mb-3">
+                <select class="form-control" id="aDept">
+                  <option value="">Choose Department</option>
+                  {% if departments %}
+                  {% for d in departments %}<option>{{ d.dept_Name }}</option>{% endfor %}
+                  {% else %}
+                  <option>Cardiology</option>
+                  <option>Neurology</option>
+                  <option>Orthopaedics</option>
+                  <option>Gynaecology</option>
+                  <option>General Medicine</option>
+                  <option>Dental Care</option>
+                  {% endif %}
+                </select>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="form-group mb-3">
+                <select class="form-control" id="aDoctor">
+                  <option value="">Select Doctor</option>
+                  {% if doctors %}
+                  {% for doc in doctors %}<option>Dr. {{ doc.FName }} {{ doc.LName }}</option>{% endfor %}
+                  {% else %}
+                  <option>Dr. Ankit Sharma – Cardiology</option>
+                  <option>Dr. Priya Mehta – Neurology</option>
+                  <option>Dr. Ravi Rao – Orthopaedics</option>
+                  {% endif %}
+                </select>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="form-group mb-3">
+                <input type="date" class="form-control" id="aDate">
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="form-group mb-3">
+                <input type="time" class="form-control" id="aTime">
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="form-group mb-3">
+                <input type="text" class="form-control" placeholder="Full Name">
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="form-group mb-3">
+                <input type="tel" class="form-control" placeholder="Phone Number">
+              </div>
+            </div>
+          </div>
+          <div class="form-group mb-4">
+            <textarea class="form-control" rows="3" placeholder="Reason for Visit / Message"></textarea>
+          </div>
+          <a href="{{ url_for('public.appointment') }}" class="btn btn-main btn-round-full w-100">
+            Make Appointment <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Testimonials ───────────────────────────────────────────────── -->
+<section class="hms-testimonials">
+  <div class="container">
+    <div class="section-header">
+      <h2>Trusted by {{ stats.total_patients if stats else '1,512+' }} Patients</h2>
+      <p>Here is what our patients say about their experience at INDIRA HOSPITAL.</p>
+    </div>
+    <div class="row">
+      {% set testimonials = [
+      ('Ramesh Babu','Hyderabad','images/team/test-thumb1.jpg','Exceptional Cardiac Care!','My cardiac procedure went
+      smoothly and the recovery support was outstanding. The doctors are truly world-class.'),
+      ('Lakshmi Devi','Secunderabad','images/team/test-thumb2.jpg','Best Neurology Team!','After my stroke, the
+      neurology team gave me a second chance at life. The rehabilitation support was phenomenal.'),
+      ('Suresh Reddy','Warangal','images/team/test-thumb3.jpg','Modern Facilities!','The hospital infrastructure is
+      state-of-the-art. From OPD to ICU everything is managed brilliantly.'),
+      ('Priya Sharma','Hyderabad','images/team/test-thumb4.jpg','Compassionate Staff!','Every nurse, doctor and support
+      staff treated my mother with dignity and kindness. INDIRA HOSPITAL is our family\'s first choice.')
+      ] %}
+      {% for t in testimonials %}
+      <div class="col-lg-6 mb-4">
+        <div class="testimonial-card">
+          <i class="bi bi-quote quote-icon"></i>
+          <div class="t-author">
+            <img src="{{ url_for('static', filename=t[2]) }}" alt="{{ t[0] }}" onerror="this.style.display='none'">
+            <div class="t-info">
+              <h5>{{ t[3] }}</h5>
+              <span>{{ t[0] }}, {{ t[1] }}</span>
+            </div>
+          </div>
+          <p>{{ t[4] }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // ── Department Carousel ──────────────────────────────────────────
+  var deptCurrent = 0;
+  var deptSlides = document.querySelectorAll('.dept-slide');
+  var deptTotal = deptSlides.length;
+
+  function buildDots() {
+    var dotsWrap = document.getElementById('deptDots');
+    if (!dotsWrap) return;
+    dotsWrap.innerHTML = '';
+    for (var i = 0; i < deptTotal; i++) {
+      var dot = document.createElement('button');
+      dot.className = 'dept-dot' + (i === 0 ? ' active' : '');
+      dot.setAttribute('data-idx', i);
+      dot.onclick = (function (idx) { return function () { goSlide(idx); }; })(i);
+      dotsWrap.appendChild(dot);
+    }
+  }
+
+  function goSlide(idx) {
+    deptSlides[deptCurrent].classList.remove('active');
+    deptCurrent = (idx + deptTotal) % deptTotal;
+    deptSlides[deptCurrent].classList.add('active');
+    document.querySelectorAll('.dept-dot').forEach(function (d, i) {
+      d.classList.toggle('active', i === deptCurrent);
+    });
+    document.getElementById('deptPrev').disabled = deptCurrent === 0;
+    document.getElementById('deptNext').disabled = deptCurrent === deptTotal - 1;
+  }
+
+  function deptSlide(dir) { goSlide(deptCurrent + dir); }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    buildDots();
+    if (deptTotal > 0) {
+      document.getElementById('deptPrev').disabled = true;
+    }
+    // Auto-advance every 5s
+    setInterval(function () {
+      if (deptCurrent < deptTotal - 1) { goSlide(deptCurrent + 1); }
+      else { goSlide(0); }
+    }, 5000);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,461 @@
+{% extends "common/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Admin Dashboard{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-label">Main</span>
+<a href="/admin/dashboard" class="nav-link active"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+<a href="/admin/users"     class="nav-link"><i class="bi bi-people-fill"></i> Users &amp; Roles</a>
+<a href="/admin/doctors"   class="nav-link"><i class="bi bi-person-badge-fill"></i> Doctors</a>
+<a href="/admin/departments" class="nav-link"><i class="bi bi-building"></i> Departments</a>
+<a href="/admin/patients"  class="nav-link"><i class="bi bi-person-lines-fill"></i> Patients</a>
+<span class="nav-label">Operations</span>
+<a href="/admin/appointments" class="nav-link"><i class="bi bi-calendar2-check"></i> Appointments</a>
+<a href="/admin/leave-management" class="nav-link"><i class="bi bi-calendar-x"></i> Leave Management</a>
+<a href="/admin/billing"   class="nav-link"><i class="bi bi-credit-card-2-front"></i> Billing</a>
+<a href="/admin/analytics" class="nav-link"><i class="bi bi-graph-up"></i> Analytics</a>
+<a href="/admin/audit-logs" class="nav-link"><i class="bi bi-journal-text"></i> Audit Logs</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── KPI Row 1: Patient & Financial Stats ────────────────────── -->
+<div class="row g-3 mb-3">
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#dbeafe;color:#2563eb;"><i class="bi bi-people-fill"></i></div>
+      <div><div class="stat-label">Total Patients</div><div class="stat-value" id="kpiPatients">—</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#ede9fe;color:#7c3aed;"><i class="bi bi-calendar2-check"></i></div>
+      <div><div class="stat-label">Appointments Today</div><div class="stat-value" id="kpiAppts">—</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fff3cd;color:#f59e0b;"><i class="bi bi-receipt"></i></div>
+      <div><div class="stat-label">Pending Bills</div><div class="stat-value" id="kpiBills">—</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fce7f3;color:#be185d;"><i class="bi bi-currency-rupee"></i></div>
+      <div><div class="stat-label">Revenue This Month</div><div class="stat-value" id="kpiRevenue">—</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── KPI Row 2: Staff Stats ──────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5;color:#059669;"><i class="bi bi-person-badge-fill"></i></div>
+      <div><div class="stat-label">Total Doctors</div><div class="stat-value" id="kpiDoctors">—</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fee2e2;color:#dc2626;"><i class="bi bi-heart-pulse-fill"></i></div>
+      <div><div class="stat-label">Total Nurses</div><div class="stat-value" id="kpiNurses">—</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e0f2fe;color:#0284c7;"><i class="bi bi-person-gear"></i></div>
+      <div><div class="stat-label">Total Helpers</div><div class="stat-value" id="kpiHelpers">—</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fef3c7;color:#d97706;"><i class="bi bi-building"></i></div>
+      <div><div class="stat-label">Departments</div><div class="stat-value" id="kpiDepts">—</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Row 1: Weekly Appointments (Line) + Revenue Trend (Line) ── -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-graph-up-arrow text-primary"></i>
+        <h6>Appointments This Week (Daily)</h6>
+      </div>
+      <div class="card-body"><canvas id="weeklyApptChart" height="95"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-currency-rupee text-success"></i>
+        <h6>Revenue Trend (Last 6 Months)</h6>
+      </div>
+      <div class="card-body"><canvas id="revenueChart" height="95"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Row 2: Status Donut + Payment Method Pie ──────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-pie-chart-fill text-warning"></i>
+        <h6>Appointment Status Distribution</h6>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="statusChart"></canvas>
+        <p id="statusNoData" class="text-muted d-none">No status data</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-building text-purple"></i>
+        <h6>Department Performance (Appointments)</h6>
+      </div>
+      <div class="card-body"><canvas id="deptPerfChart" height="95"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Row 3: Doctor Performance (full width) ────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-person-badge-fill text-success"></i>
+        <h6>Doctor Performance (Top 10 by Appointments)</h6>
+      </div>
+      <div class="card-body"><canvas id="docPerfChart" height="85"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="hms-card h-100">
+      <div class="card-header">
+        <i class="bi bi-credit-card text-danger"></i>
+        <h6>Payment Method Distribution</h6>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="paymentChart"></canvas>
+        <p id="paymentNoData" class="text-muted d-none">No payment data</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Recent Appointments ─────────────────────────────────────────── -->
+<div class="hms-card">
+  <div class="card-header d-flex align-items-center">
+    <i class="bi bi-clock-history text-primary"></i>
+    <h6 class="ms-2 mb-0">Recent Appointments</h6>
+    <div class="ms-auto">
+      <button class="btn btn-sm btn-hms-outline" id="refreshBtn">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table hms-table mb-0">
+        <thead>
+          <tr><th>Patient</th><th>Doctor</th><th>Dept</th><th>Date</th><th>Status</th></tr>
+        </thead>
+        <tbody id="recentApptBody">
+          <tr><td colspan="5" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div> Loading…
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-end p-3" id="recentPagination"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let recentPage = 1;
+let chartInstances = {};
+
+const COLORS = [
+  '#2563eb','#7c3aed','#f59e0b','#be185d',
+  '#10b981','#ef4444','#0ea5e9','#f97316',
+  '#84cc16','#a855f7','#06b6d4','#ec4899'
+];
+
+function destroyChart(id) {
+  if (chartInstances[id]) {
+    chartInstances[id].destroy();
+    delete chartInstances[id];
+  }
+}
+
+async function loadDashboard() {
+  // KPI stats
+  try {
+    const kpi = await apiRequest('/admin/api/admin/dashboard-stats');
+    document.getElementById('kpiPatients').textContent = kpi.total_patients ?? '—';
+    document.getElementById('kpiAppts').textContent    = kpi.appts_today    ?? '—';
+    document.getElementById('kpiBills').textContent    = kpi.pending_bills  ?? '—';
+    document.getElementById('kpiRevenue').textContent  = kpi.revenue_month
+      ? '₹' + Number(kpi.revenue_month).toLocaleString('en-IN') : '—';
+  } catch(e) { console.error('KPI load error:', e); }
+
+  // Staff counts
+  try {
+    const staff = await apiRequest('/admin/api/admin/staff-counts');
+    document.getElementById('kpiDoctors').textContent = staff.total_doctors ?? '—';
+    document.getElementById('kpiNurses').textContent  = staff.total_nurses  ?? '—';
+    document.getElementById('kpiHelpers').textContent = staff.total_helpers ?? '—';
+    document.getElementById('kpiDepts').textContent   = staff.total_depts   ?? '—';
+  } catch(e) { console.error('Staff KPI error:', e); }
+
+  // All chart data
+  try {
+    const data = await apiRequest('/admin/api/admin/analytics');
+    renderWeeklyApptChart(data);
+    renderRevenueChart(data);
+    renderStatusChart(data);
+    renderDeptPerfChart(data);
+    renderPaymentChart(data);
+    renderDocPerfChart(data);
+  } catch(e) { console.error('Analytics chart error:', e); }
+}
+
+// 1. Weekly Appointments — Line Chart (this week, Mon-Sun)
+function renderWeeklyApptChart(data) {
+  destroyChart('weeklyApptChart');
+  if (!data.daily_labels?.length) return;
+  chartInstances['weeklyApptChart'] = new Chart(
+    document.getElementById('weeklyApptChart'), {
+    type: 'line',
+    data: {
+      labels: data.daily_labels,
+      datasets: [{
+        label: 'Appointments',
+        data:  data.daily_data,
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37,99,235,0.08)',
+        tension: 0.4, fill: true, pointRadius: 4, borderWidth: 2,
+        pointBackgroundColor: '#2563eb'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y} appointment(s)` } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Day' } },
+        y: { beginAtZero: true, title: { display: true, text: 'Count' }, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+}
+
+// 2. Revenue Trend — Line Chart
+function renderRevenueChart(data) {
+  destroyChart('revenueChart');
+  if (!data.rev_labels?.length) return;
+  chartInstances['revenueChart'] = new Chart(
+    document.getElementById('revenueChart'), {
+    type: 'line',
+    data: {
+      labels: data.rev_labels,
+      datasets: [{
+        label: 'Revenue (₹)',
+        data:  data.rev_data,
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,0.08)',
+        tension: 0.4, fill: true, pointRadius: 4, borderWidth: 2,
+        pointBackgroundColor: '#10b981'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Month' } },
+        y: { beginAtZero: true, ticks: { callback: v => '₹' + v } }
+      }
+    }
+  });
+}
+
+// 3. Appointment Status — Donut
+function renderStatusChart(data) {
+  destroyChart('statusChart');
+  const canvas = document.getElementById('statusChart');
+  const noData = document.getElementById('statusNoData');
+  if (!data.status_labels?.length) {
+    canvas.classList.add('d-none'); noData.classList.remove('d-none'); return;
+  }
+  canvas.classList.remove('d-none'); noData.classList.add('d-none');
+  const statusColors = {
+    'Scheduled': '#2563eb', 'Completed': '#10b981',
+    'Cancelled': '#ef4444', 'Pending':   '#f59e0b', 'No-Show': '#6b7280'
+  };
+  chartInstances['statusChart'] = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: data.status_labels,
+      datasets: [{
+        data: data.status_counts,
+        backgroundColor: data.status_labels.map(l => statusColors[l] || '#7c3aed'),
+        borderColor: '#fff', borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10 } },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+              const pct   = total ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+              return ` ${ctx.label}: ${ctx.parsed} (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// 4. Department Performance — Bar
+function renderDeptPerfChart(data) {
+  destroyChart('deptPerfChart');
+  if (!data.dept_perf_labels?.length) return;
+  chartInstances['deptPerfChart'] = new Chart(
+    document.getElementById('deptPerfChart'), {
+    type: 'bar',
+    data: {
+      labels: data.dept_perf_labels,
+      datasets: [{
+        label: 'Appointments',
+        data:  data.dept_perf_counts,
+        backgroundColor: COLORS,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Department' } },
+        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+}
+
+// 5. Payment Method — Pie
+function renderPaymentChart(data) {
+  destroyChart('paymentChart');
+  const canvas = document.getElementById('paymentChart');
+  const noData = document.getElementById('paymentNoData');
+  if (!data.pay_labels?.length) {
+    canvas.classList.add('d-none'); noData.classList.remove('d-none'); return;
+  }
+  canvas.classList.remove('d-none'); noData.classList.add('d-none');
+  chartInstances['paymentChart'] = new Chart(canvas, {
+    type: 'pie',
+    data: {
+      labels: data.pay_labels,
+      datasets: [{
+        data: data.pay_counts,
+        backgroundColor: COLORS,
+        borderColor: '#fff', borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10 } },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+              const pct   = total ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+              return ` ${ctx.label}: ${ctx.parsed} (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// 6. Doctor Performance — Horizontal Bar
+function renderDocPerfChart(data) {
+  destroyChart('docPerfChart');
+  if (!data.doc_perf_labels?.length) return;
+  chartInstances['docPerfChart'] = new Chart(
+    document.getElementById('docPerfChart'), {
+    type: 'bar',
+    data: {
+      labels: data.doc_perf_labels,
+      datasets: [{
+        label: 'Appointments',
+        data:  data.doc_perf_counts,
+        backgroundColor: '#7c3aed',
+        hoverBackgroundColor: '#5b21b6',
+        borderRadius: 6
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { stepSize: 1 } },
+        y: { ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// Recent Appointments table
+async function loadRecent(page = 1) {
+  recentPage = page;
+  const body = document.getElementById('recentApptBody');
+  body.innerHTML = `<tr><td colspan="5" class="text-center py-3">
+    <div class="spinner-border spinner-border-sm text-primary"></div>
+  </td></tr>`;
+  try {
+    const data = await apiRequest(`/admin/api/admin/appointments/recent?page=${page}`);
+    if (!data.items?.length) {
+      body.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">No appointments found.</td></tr>`;
+      return;
+    }
+    body.innerHTML = data.items.map(a => `
+      <tr>
+        <td>${a.patient_name}</td>
+        <td>${a.doctor_name}</td>
+        <td>${a.dept_name}</td>
+        <td>${a.appointment_date}</td>
+        <td>${statusBadge(a.appointment_status)}</td>
+      </tr>
+    `).join('');
+    renderPagination('recentPagination', page, data.total_pages, loadRecent);
+  } catch(err) { console.error(err); }
+}
+
+document.getElementById('refreshBtn').addEventListener('click', () => {
+  loadDashboard();
+  loadRecent(1);
+});
+
+loadDashboard();
+loadRecent(1);
+</script>
+{% endblock %}

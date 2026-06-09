@@ -1,0 +1,249 @@
+{% extends "common/base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_heading %}Audit Logs{% endblock %}
+{% block sidebar_nav %}
+<span class="nav-label">Overview</span>
+<a href="dashboard.html" class="nav-link active" onclick="navClick(event,this,'dashboard','Dashboard','Financial &amp; compliance overview');return false;">
+  <i class="bi bi-grid-1x2-fill"></i> Dashboard
+</a>
+<span class="nav-label">Financial</span>
+<a href="billing.html" class="nav-link" onclick="navClick(event,this,'billing','Billing Audit','Verify bill integrity');return false;">
+  <i class="bi bi-receipt"></i> Billing Audit
+</a>
+<a href="payments.html" class="nav-link" onclick="navClick(event,this,'payments','Payment Verification','Detect duplicate transactions');return false;">
+  <i class="bi bi-credit-card-2-front"></i> Payments
+</a>
+<span class="nav-label">Clinical</span>
+<a href="appointments.html" class="nav-link" onclick="navClick(event,this,'appointments','Appointment &amp; Bill Check','Find unmatched appointments');return false;">
+  <i class="bi bi-calendar2-check"></i> Appointment Check
+</a>
+<a href="doctors.html" class="nav-link" onclick="navClick(event,this,'doctors','Doctor Analysis','Revenue and appointment metrics');return false;">
+  <i class="bi bi-person-badge"></i> Doctor Analysis
+</a>
+<a href="rooms.html" class="nav-link" onclick="navClick(event,this,'rooms','Room &amp; Bed Audit','Compare admission charges');return false;">
+  <i class="bi bi-building"></i> Room &amp; Bed Audit
+</a>
+<span class="nav-label">Compliance</span>
+<a href="auditlogs.html" class="nav-link" onclick="navClick(event,this,'auditlogs','Audit Logs','Full trace of all system actions');return false;">
+  <i class="bi bi-journal-text"></i> Audit Logs
+</a>
+<a href="alerts.html" class="nav-link" onclick="navClick(event,this,'alerts','Alert System','Automated compliance alerts');return false;">
+  <i class="bi bi-exclamation-triangle"></i> Alerts
+  <span class="badge bg-danger ms-auto" id="alert-badge" style="font-size:.65rem">0</span>
+</a>
+<a href="users.html" class="nav-link" onclick="navClick(event,this,'users','User Activity Monitoring','Track who creates and edits');return false;">
+  <i class="bi bi-people"></i> User Activity
+</a>
+<a href="analytics.html" class="nav-link" onclick="navClick(event,this,'analytics','Analytics','Revenue trends and clinical metrics');return false;">
+  <i class="bi bi-bar-chart-line-fill"></i> Analytics
+</a>
+<span class="nav-label">Reports</span>
+<a href="/auditor/reports" class="nav-link"><i class="bi bi-file-earmark-bar-graph"></i> View Reports</a>
+<a href="/auditor/billing-reports" class="nav-link"><i class="bi bi-currency-rupee"></i> Billing Reports</a>
+<a href="/auditor/export" class="nav-link"><i class="bi bi-cloud-download"></i> Export Reports</a>
+<a href="/auditor/audit-logs" class="nav-link"><i class="bi bi-archive"></i> Full Audit Trail</a>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- Filter Bar -->
+<div class="filter-bar flex-wrap gap-2 mb-4">
+  <input type="text"  id="userFilter"  class="form-control form-control-sm" style="max-width:180px;" placeholder="Filter by user…"/>
+  <select id="roleFilter" class="form-select form-select-sm" style="max-width:150px;">
+    <option value="">All Roles</option>
+    <option>Admin</option>
+    <option>Doctor</option>
+    <option>Receptionist</option>
+    <option>Patient</option>
+    <option>Auditor</option>
+  </select>
+  <select id="actionFilter" class="form-select form-select-sm" style="max-width:175px;">
+    <option value="">All Actions</option>
+    <option>LOGIN</option>
+    <option>LOGOUT</option>
+    <option>CREATE</option>
+    <option>UPDATE</option>
+    <option>DELETE</option>
+    <option>EXPORT_REPORT</option>
+    <option>CHANGE_PASSWORD</option>
+  </select>
+  <input type="date" id="dateFrom" class="form-control form-control-sm" style="max-width:150px;"/>
+  <span class="text-muted align-self-center">→</span>
+  <input type="date" id="dateTo"   class="form-control form-control-sm" style="max-width:150px;"/>
+  <button class="btn btn-sm btn-hms-primary" id="applyBtn">
+    <i class="bi bi-funnel-fill me-1"></i>Apply
+  </button>
+  <button class="btn btn-sm btn-outline-secondary" id="clearBtn">
+    Clear
+  </button>
+  <a href="/api/audit-logs/export" class="btn btn-sm btn-outline-success ms-auto">
+    <i class="bi bi-download me-1"></i>Export CSV
+  </a>
+</div>
+
+<!-- Stats Bar -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#ccfbf1;color:#0d9488;"><i class="bi bi-list-check"></i></div>
+      <div><div class="stat-label">Total Results</div><div class="stat-value" id="kpiTotal">—</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5;color:#16a34a;"><i class="bi bi-box-arrow-in-right"></i></div>
+      <div><div class="stat-label">Logins</div><div class="stat-value" id="kpiLogins">—</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#ede9fe;color:#6366f1;"><i class="bi bi-cloud-arrow-down"></i></div>
+      <div><div class="stat-label">Exports</div><div class="stat-value" id="kpiExports">—</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fee2e2;color:#dc2626;"><i class="bi bi-trash3"></i></div>
+      <div><div class="stat-label">Deletes</div><div class="stat-value" id="kpiDeletes">—</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Logs Table -->
+<div class="hms-card">
+  <div class="card-header d-flex align-items-center">
+    <i class="bi bi-shield-lock-fill text-primary"></i>
+    <h6 class="ms-2 mb-0">System Activity Log — Read-Only</h6>
+    <span class="ms-auto badge bg-secondary" id="totalCount">—</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table hms-table mb-0">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>User</th>
+            <th>Role</th>
+            <th>Action</th>
+            <th>Entity</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody id="logsBody">
+          <tr><td colspan="6" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div> Loading…
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-end p-3" id="logsPagination"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+
+  const ACTION_COLORS = {
+    "LOGIN"          : "background:#d1fae5;color:#16a34a;",
+    "LOGOUT"         : "background:#f1f5f9;color:#64748b;",
+    "EXPORT_REPORT"  : "background:#ede9fe;color:#6366f1;",
+    "CHANGE_PASSWORD": "background:#fff3cd;color:#b45309;",
+    "CREATE"         : "background:#ccfbf1;color:#0d9488;",
+    "UPDATE"         : "background:#dbeafe;color:#1d4ed8;",
+    "DELETE"         : "background:#fee2e2;color:#dc2626;",
+  };
+
+  function actionBadge(action) {
+    const style = ACTION_COLORS[action] || "background:#f1f5f9;color:#475569;";
+    return `<span style="font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap;${style}">${action}</span>`;
+  }
+
+  let lPage = 1;
+
+  async function loadLogs(page = 1) {
+    lPage = page;
+
+    const user   = document.getElementById('userFilter').value.trim();
+    const role   = document.getElementById('roleFilter').value;
+    const action = document.getElementById('actionFilter').value;
+    const from   = document.getElementById('dateFrom').value;
+    const to     = document.getElementById('dateTo').value;
+    const body   = document.getElementById('logsBody');
+
+    body.innerHTML = `
+      <tr>
+        <td colspan="6" class="text-center py-3">
+          <div class="spinner-border spinner-border-sm text-primary"></div>
+        </td>
+      </tr>`;
+
+    try {
+      const params = new URLSearchParams({ page, user, role, action, date_from: from, date_to: to });
+      const data = await apiRequest(`/api/audit-logs?${params}`);
+
+      document.getElementById('totalCount').textContent = data.total ?? '—';
+      document.getElementById('kpiTotal').textContent   = data.total ?? '—';
+
+      // Count by action in current page results
+      const logins  = (data.items || []).filter(l => l.action === 'LOGIN').length;
+      const exports = (data.items || []).filter(l => l.action === 'EXPORT_REPORT').length;
+      const deletes = (data.items || []).filter(l => l.action === 'DELETE').length;
+      document.getElementById('kpiLogins').textContent  = logins;
+      document.getElementById('kpiExports').textContent = exports;
+      document.getElementById('kpiDeletes').textContent = deletes;
+
+      if (!data.items?.length) {
+        body.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center py-4 text-muted">
+              <i class="bi bi-inbox fs-4 d-block mb-2"></i>No logs found for the selected filters.
+            </td>
+          </tr>`;
+        document.getElementById('logsPagination').innerHTML = '';
+        return;
+      }
+
+      body.innerHTML = data.items.map(l => `
+        <tr>
+          <td style="font-size:.78rem;white-space:nowrap;color:#64748b;">${l.timestamp}</td>
+          <td style="font-weight:600;">${l.user_name || '—'}</td>
+          <td><span style="font-size:.74rem;background:#e0f7fa;color:#0097a7;padding:2px 8px;border-radius:20px;font-weight:600;">${l.role || '—'}</span></td>
+          <td>${actionBadge(l.action)}</td>
+          <td style="font-size:.82rem;color:#475569;">${l.entity || '—'}</td>
+          <td style="font-size:.78rem;color:#64748b;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(l.detail || '').replace(/"/g,'&quot;')}">${l.detail || '—'}</td>
+        </tr>
+      `).join('');
+
+      renderPagination('logsPagination', page, data.total_pages, loadLogs);
+
+    } catch (err) {
+      console.error(err);
+      body.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">Failed to load logs.</td></tr>`;
+    }
+  }
+
+  document.getElementById('applyBtn').addEventListener('click', () => loadLogs(1));
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    document.getElementById('userFilter').value   = '';
+    document.getElementById('roleFilter').value   = '';
+    document.getElementById('actionFilter').value = '';
+    document.getElementById('dateFrom').value     = '';
+    document.getElementById('dateTo').value       = '';
+    loadLogs(1);
+  });
+
+  // Allow Enter key in text filter
+  document.getElementById('userFilter').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadLogs(1);
+  });
+
+  loadLogs(1);
+
+})();
+</script>
+{% endblock %}
